@@ -1,8 +1,10 @@
 import React, { useState, useMemo } from "react";
+import { Download, Search, HelpCircle } from "lucide-react";
 
-interface Column {
+export interface Column {
   key: string;
   label: string;
+  tooltip?: string;
   render?: (value: any, row: any) => React.ReactNode;
   sortable?: boolean;
 }
@@ -94,19 +96,23 @@ export function DataTable({
         </div>
         <div className="flex gap-2 items-center flex-wrap">
           {searchable && (
-            <input
-              type="text"
-              placeholder="Buscar..."
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(1); }}
-              className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-48"
-            />
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Buscar na tabela..."
+                value={search}
+                onChange={e => { setSearch(e.target.value); setPage(1); }}
+                className="border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-52"
+              />
+            </div>
           )}
           <button
             onClick={exportCSV}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
           >
-            ⬇ CSV
+            <Download size={14} />
+            {search.trim() ? "Exportar filtrado (CSV)" : "Exportar CSV"}
           </button>
         </div>
       </div>
@@ -127,15 +133,21 @@ export function DataTable({
                 {columns.map(col => (
                   <th
                     key={col.key}
+                    title={col.tooltip}
                     onClick={() => col.sortable !== false && handleSort(col.key)}
                     className={`text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap ${
                       col.sortable !== false ? "cursor-pointer hover:text-slate-900 select-none" : ""
                     }`}
                   >
-                    {col.label}
-                    {sortKey === col.key && (
-                      <span className="ml-1 text-indigo-500">{sortDir === "asc" ? "↑" : "↓"}</span>
-                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <span>{col.label}</span>
+                      {col.tooltip && (
+                        <HelpCircle size={12} className="text-slate-400 shrink-0" />
+                      )}
+                      {sortKey === col.key && (
+                        <span className="text-indigo-500">{sortDir === "asc" ? "↑" : "↓"}</span>
+                      )}
+                    </span>
                   </th>
                 ))}
               </tr>
