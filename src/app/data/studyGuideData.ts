@@ -397,7 +397,7 @@ export const CODEBOOK_ENTRIES: CodebookEntry[] = [
   },
 ];
 
-export function downloadCodebookCSV() {
+export function buildCodebookCSVText(): string {
   const headers = [
     "variavel",
     "rotulo",
@@ -422,17 +422,21 @@ export function downloadCodebookCSV() {
       .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
       .join(",")
   );
-  const csv = [headers.join(","), ...rows].join("\n");
+  return [headers.join(","), ...rows].join("\n");
+}
+
+export function downloadCodebookCSV() {
+  const csv = buildCodebookCSVText();
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `codebook_cyberstudy_v5_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `codebook_cyberstudy_v6_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
-export function downloadCodebookMarkdown() {
+export function buildCodebookMarkdownText(): string {
   const date = new Date().toISOString().slice(0, 10);
   const lines: string[] = [
     `# Dicionario de Variaveis - CyberStudyUSP`,
@@ -447,11 +451,16 @@ export function downloadCodebookMarkdown() {
     ),
     ``,
   ];
-  const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8;" });
+  return lines.join("\n");
+}
+
+export function downloadCodebookMarkdown() {
+  const date = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([buildCodebookMarkdownText()], { type: "text/markdown;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `codebook_cyberstudy_v5_${date}.md`;
+  a.download = `codebook_cyberstudy_v6_${date}.md`;
   a.click();
   URL.revokeObjectURL(url);
 }
