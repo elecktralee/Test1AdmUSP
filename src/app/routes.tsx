@@ -13,6 +13,7 @@ import AnalysisGuidePage from "./pages/admin/AnalysisGuidePage";
 import QualityExportPage from "./pages/admin/QualityExportPage";
 import ExportCenterPage from "./pages/admin/ExportCenterPage";
 import ParticipantDossierPage from "./pages/admin/ParticipantDossierPage";
+import ParticipantScreensTourPage from "./pages/admin/ParticipantScreensTourPage";
 
 // Wrappers for typed TableViewPage
 const ParticipantsPage = () => <TableViewPage dataset="participants" />;
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
   // --- Admin pages ------------------------------------------------------------
   { path: "/admin", Component: AdminLoginPage },
   { path: "/admin/guia", Component: StudyGuidePage },
+  { path: "/admin/telas", Component: ParticipantScreensTourPage },
   { path: "/admin/manuais", Component: ScaleManualsPage },
   { path: "/admin/dicionario", Component: DictionaryPage },
   { path: "/admin/analises", Component: AnalysisGuidePage },
