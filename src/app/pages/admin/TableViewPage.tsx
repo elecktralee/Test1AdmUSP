@@ -35,6 +35,25 @@ const CONFIGS: Record<Dataset, {
           {v === "completed" ? "Concluído" : "Em progresso"}
         </span>
       )},
+      { key: "shared_summary", label: "Compartilhou", render: (_v, row) => {
+        const img = Boolean(row.shared_image);
+        const lnk = Boolean(row.shared_link);
+        if (!img && !lnk) return <span className="text-slate-400 text-xs">Não</span>;
+        return (
+          <div className="flex flex-wrap gap-1">
+            {img && (
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700" title={`${row.share_image_count || 1}x imagem`}>
+                Imagem{Number(row.share_image_count || 0) > 1 ? ` (${row.share_image_count})` : ""}
+              </span>
+            )}
+            {lnk && (
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-700" title={`${row.share_link_count || 1}x link`}>
+                Link{Number(row.share_link_count || 0) > 1 ? ` (${row.share_link_count})` : ""}
+              </span>
+            )}
+          </div>
+        );
+      }},
       { key: "duration_minutes", label: "Duração (min)", render: (v) => v != null ? `${Number(v).toFixed(1)} min` : "—" },
       { key: "device_type", label: "Dispositivo" },
       { key: "browser", label: "Navegador" },
@@ -189,6 +208,19 @@ const CONFIGS: Record<Dataset, {
 
 // Flatten CSS-33 responses into individual columns for the table
 function flattenData(dataset: Dataset, data: any[]): any[] {
+  if (dataset === "participants") {
+    return data.map((row) => {
+      const img = Boolean(row.shared_image);
+      const lnk = Boolean(row.shared_link);
+      const parts: string[] = [];
+      if (img) parts.push(`Imagem (${Number(row.share_image_count || 1)})`);
+      if (lnk) parts.push(`Link (${Number(row.share_link_count || 1)})`);
+      return {
+        ...row,
+        shared_summary: parts.length > 0 ? parts.join(" + ") : "Não",
+      };
+    });
+  }
   if (dataset === "css33" || dataset === "gad7" || dataset === "gse") {
     return data.map(row => {
       const flat: Record<string, any> = { ...row };

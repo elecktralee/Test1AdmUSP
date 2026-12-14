@@ -10,7 +10,7 @@ import {
   Users, CheckCircle2, Hourglass, Timer,
   Search, Globe, Calendar,
   ClipboardList, Brain, Activity,
-  LayoutDashboard, BarChart2, Target,
+  LayoutDashboard, BarChart2, Target, Share2,
 } from "lucide-react";
 import {
   PieChart, Pie, Cell, Label,
@@ -30,6 +30,19 @@ interface Metrics {
   genders: Record<string, number>; devices: Record<string, number>;
   browsers: Record<string, number>; states: Record<string, number>;
   healthcare: Record<string, number>; dailyCompletions: Record<string, number>;
+  shareStats?: {
+    sharedAnyCount: number;
+    sharedLinkCount: number;
+    sharedImageCount: number;
+    sharedBothCount: number;
+    totalLinkClicks: number;
+    totalImageClicks: number;
+    pctSharedAnyOverCompleted: number;
+    pctLinkOverCompleted: number;
+    pctImageOverCompleted: number;
+    avgLinkPerCompleted: number;
+    avgImagePerCompleted: number;
+  };
 }
 interface CorrelationPoint {
   participant_id: string; age: number | null;
@@ -580,6 +593,58 @@ export default function DashboardPage() {
           <MetricCard title="Em Progresso"       value={metrics.inProgress} sub="ativos"       icon={<Hourglass className="w-5 h-5 text-amber-600"/>}  color="bg-amber-100 text-amber-700"/>
           <MetricCard title="Duração Média"      value={metrics.avgDuration>0?`${metrics.avgDuration} min`:"—"} sub="por participante" icon={<Timer className="w-5 h-5 text-blue-600"/>} color="bg-blue-100 text-blue-700"/>
         </div>
+
+        {/* ── Compartilhamento do Convite (Link × Imagem) ─────────────────── */}
+        {metrics.shareStats && (
+          <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-sky-100 text-sky-700">
+                  <Share2 className="w-4 h-4"/>
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-800 text-sm">Saída de Compartilhamento na Conclusão</h3>
+                  <p className="text-xs text-slate-400">Taxa entre participantes concluídos ({metrics.completed}) e média de ações por conclusão</p>
+                </div>
+              </div>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                Total que compartilhou: {metrics.shareStats.sharedAnyCount} ({metrics.shareStats.pctSharedAnyOverCompleted}%)
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="rounded-xl bg-sky-50/70 border border-sky-100 p-3.5">
+                <div className="text-xs font-semibold text-sky-700">Saída de Link</div>
+                <div className="text-xl font-black text-slate-800 mt-1">
+                  {metrics.shareStats.pctLinkOverCompleted}%{" "}
+                  <span className="text-xs font-medium text-slate-500">({metrics.shareStats.sharedLinkCount} part.)</span>
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  Média: {metrics.shareStats.avgLinkPerCompleted} / concluído · {metrics.shareStats.totalLinkClicks} ações
+                </div>
+              </div>
+              <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3.5">
+                <div className="text-xs font-semibold text-indigo-700">Saída de Imagem (Card PNG)</div>
+                <div className="text-xl font-black text-slate-800 mt-1">
+                  {metrics.shareStats.pctImageOverCompleted}%{" "}
+                  <span className="text-xs font-medium text-slate-500">({metrics.shareStats.sharedImageCount} part.)</span>
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  Média: {metrics.shareStats.avgImagePerCompleted} / concluído · {metrics.shareStats.totalImageClicks} ações
+                </div>
+              </div>
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3.5">
+                <div className="text-xs font-semibold text-emerald-700">Compartilhou Ambos</div>
+                <div className="text-xl font-black text-slate-800 mt-1">
+                  {metrics.shareStats.sharedBothCount}{" "}
+                  <span className="text-xs font-medium text-slate-500">participante(s)</span>
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  Usaram imagem e link na tela final
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ── Donuts: Gênero + Dispositivo + Acesso Saúde ────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
