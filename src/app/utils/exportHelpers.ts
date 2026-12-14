@@ -1,5 +1,10 @@
 import { ParticipantQualityRow } from "./researchFlags";
 import { buildCodebookCSVText, buildCodebookMarkdownText } from "../data/studyGuideData";
+import {
+  DEFAULT_IGT_DCCA_SCALES,
+  computeParticipantIntraindividualDCCA,
+  type IGTSeriesKey,
+} from "./dccaMath";
 
 export type DelimiterOption = "," | ";";
 export type MissingTokenOption = "" | "NA";
@@ -12,7 +17,7 @@ export interface DelimitedExportOptions {
   bom: boolean;
 }
 
-export type ServicePresetId = "jasp_jamovi" | "r_studio" | "spss_excel" | "osf_zenodo";
+export type ServicePresetId = "jasp_jamovi" | "r_studio" | "spss_excel" | "osf_zenodo" | "dcca_dpcca";
 
 export const LAST_EXPORT_KEY = "cyberstudy_last_export_at";
 
@@ -79,6 +84,19 @@ export const SERVICE_PRESETS: Record<
       "Suba os arquivos da pasta extraída no OSF, Zenodo ou Figshare junto com CODEBOOK.md e README_DATA_DEPOSIT.md.",
     ],
     caution: "IP, User-Agent, cidade/estado técnicos e contatos (opt-in) são bloqueados automaticamente neste pacote.",
+  },
+  dcca_dpcca: {
+    id: "dcca_dpcca",
+    name: "ρDCCA & DPCCA (R + Python)",
+    subtitle: "Matriz calculada no navegador + séries alinhadas de 100 jogadas + scripts prontos",
+    format: { delimiter: ",", missingToken: "NA", booleanFormat: "native", bom: false },
+    excludeTechnicalLocked: true,
+    steps: [
+      "Baixe e extraia o pacote .zip.",
+      "Abra dcca_intraindividual_resultados_*.csv direto no JASP, jamovi ou R para cruzar rhoDCCA e DPCCA com CSS-33, GSE e GAD-7.",
+      "Rode script_inicial_analise.R (CRAN DCCA/DFA) ou script_dpcca_python.py sobre igt_tentativas_*.csv para p-valores por surrogates ou novas janelas.",
+    ],
+    caution: "Usa 100 tentativas alinhadas por participante (escalas s = 4..25); nunca misturar com rhoDCCA transversal.",
   },
 };
 
@@ -383,6 +401,137 @@ principal$gse_c   <- scale(principal$gse_total, center = TRUE, scale = FALSE)
 #
 # Nota sobre DPCCA (parcial, controlando 3a serie como running_total):
 # Para controlar saldo acumulado, use DPCCA (Yuan et al., 2015), disponivel em Python via 'FluctuationAnalysisTools' ou matriz inversa de covariancia DCCA em R.
+`;
+}
+
+export function buildDCCAResultsExport(
+  rows: ParticipantQualityRow[],
+  allTrials: any[],
+  xKey: IGTSeriesKey = "advantageous",
+  yKey: IGTSeriesKey = "response_time_ms",
+  zKey: IGTSeriesKey | null = "running_total",
+  scales: readonly number[] = DEFAULT_IGT_DCCA_SCALES
+) {
+  const trialsByPid = new Map<string, any[]>();
+  for (const t of allTrials || []) {
+    const pid = String(t?.participant_id || "");
+    if (!pid) continue;
+    const list = trialsByPid.get(pid);
+    if (list) list.push(t);
+    else trialsByPid.set(pid, [t]);
+  }
+
+  const headers = [
+    "participant_id",
+    "flag_elegivel_analise",
+    "flag_idade_18_25",
+    "css33_total",
+    "gse_total",
+    "gad7_total",
+    "igt_net_total",
+    "igt_trials",
+    "serie_x",
+    "serie_y",
+    "controle_z",
+    "rho_media",
+    ...scales.map((s) => `rho_s${s}`),
+    ...(zKey ? ["dpcca_media", ...scales.map((s) => `dpcca_s${s}`)] : []),
+  ];
+
+  const csvRows: any[][] = [];
+  for (const r of rows) {
+    const trials = trialsByPid.get(r.participant_id) || [];
+    if (trials.length < 10) continue;
+    const res = computeParticipantIntraindividualDCCA(r.participant_id, trials, xKey, yKey, zKey, scales);
+    csvRows.push([
+      r.participant_id,
+      r.flag_elegivel_analise,
+      r.flag_idade_18_25,
+      r.css33?.total_score,
+      r.gse?.total_score,
+      r.gad7?.total_score,
+      r.igtSum?.net_total,
+      res.trialCount,
+      xKey,
+      yKey,
+      zKey ?? "nenhum",
+      res.rhoMean,
+      ...res.scales.map((sp) => sp.rho),
+      ...(zKey ? [res.dpccaMean, ...res.scales.map((sp) => sp.dpcca)] : []),
+    ]);
+  }
+
+  return { headers, rows: csvRows };
+}
+
+export function buildPythonDPCCAScript(
+  dateStr: string,
+  xKey: IGTSeriesKey = "advantageous",
+  yKey: IGTSeriesKey = "response_time_ms",
+  zKey: IGTSeriesKey = "running_total"
+): string {
+  return `"""
+Script Python - rhoDCCA e DPCCA intraindividual (Zebende 2011; Yuan et al., 2015)
+Base: igt_tentativas_${dateStr}.csv (exportado do CyberStudyUSP).
+Dependencias opcionais externas: pandas, numpy (para DPCCA direto), ou pip install dcca / FluctuationAnalysisTools.
+"""
+
+import numpy as np
+import pandas as pd
+
+SCALES = [4, 6, 8, 10, 12, 16, 20, 25]
+
+def detrend(seg: np.ndarray) -> np.ndarray:
+    x = np.arange(len(seg), dtype=float)
+    coef = np.polyfit(x, seg, 1)
+    return seg - (coef[0] * x + coef[1])
+
+def rho_dcca(x: np.ndarray, y: np.ndarray, s: int):
+    n = len(x)
+    if n < s + 2:
+        return np.nan
+    xp = np.concatenate([[0.0], np.cumsum(x - np.mean(x))])
+    yp = np.concatenate([[0.0], np.cumsum(y - np.mean(y))])
+    sxy = sx2 = sy2 = 0.0
+    for v in range(n - s):
+        ex = detrend(xp[v : v + s + 1])
+        ey = detrend(yp[v : v + s + 1])
+        sxy += float(np.sum(ex * ey))
+        sx2 += float(np.sum(ex * ex))
+        sy2 += float(np.sum(ey * ey))
+    denom = np.sqrt(sx2 * sy2)
+    return sxy / denom if denom > 1e-12 else np.nan
+
+def dpcca_xy_given_z(x: np.ndarray, y: np.ndarray, z: np.ndarray, s: int):
+    r_xy = rho_dcca(x, y, s)
+    r_xz = rho_dcca(x, z, s)
+    r_yz = rho_dcca(y, z, s)
+    if np.isnan(r_xy) or np.isnan(r_xz) or np.isnan(r_yz):
+        return np.nan
+    mat = np.array([[1.0, r_xy, r_xz], [r_xy, 1.0, r_yz], [r_xz, r_yz, 1.0]])
+    if abs(np.linalg.det(mat)) <= 1e-9:
+        return np.nan
+    inv = np.linalg.inv(mat)
+    return float(-inv[0, 1] / np.sqrt(inv[0, 0] * inv[1, 1]))
+
+if __name__ == "__main__":
+    df = pd.read_csv("igt_tentativas_${dateStr}.csv")
+    out = []
+    for pid, g in df.groupby("participant_id"):
+        g = g.sort_values("trial_number")
+        if len(g) < 30:
+            continue
+        x = g["${xKey}"].to_numpy(dtype=float)
+        y = g["${yKey}"].to_numpy(dtype=float)
+        z = g["${zKey}"].to_numpy(dtype=float)
+        row = {"participant_id": pid, "trials": len(g)}
+        for s in SCALES:
+            row[f"rho_s{s}"] = rho_dcca(x, y, s)
+            row[f"dpcca_s{s}"] = dpcca_xy_given_z(x, y, z, s)
+        out.append(row)
+    res = pd.DataFrame(out)
+    res.to_csv("dpcca_python_${dateStr}.csv", index=False)
+    print("Salvo dpcca_python_${dateStr}.csv com", len(res), "participantes.")
 `;
 }
 
