@@ -5,6 +5,11 @@ import DashboardPage from "./pages/admin/DashboardPage";
 import TableViewPage from "./pages/admin/TableViewPage";
 import IGTAdminPage from "./pages/admin/IGTAdminPage";
 import ContactsAdminPage from "./pages/admin/ContactsAdminPage";
+import StudyGuidePage from "./pages/admin/StudyGuidePage";
+import DictionaryPage from "./pages/admin/DictionaryPage";
+import AnalysisGuidePage from "./pages/admin/AnalysisGuidePage";
+import QualityExportPage from "./pages/admin/QualityExportPage";
+import ParticipantDossierPage from "./pages/admin/ParticipantDossierPage";
 
 // Wrappers for typed TableViewPage
 const ParticipantsPage = () => <TableViewPage dataset="participants" />;
@@ -16,14 +21,18 @@ const IGTSummaryPage = () => <TableViewPage dataset="igt-summary" />;
 const IGTTrialsPage = () => <TableViewPage dataset="igt-trials" />;
 
 // test1 = SOMENTE painel do pesquisador (a partir de 13/12/2026).
-// O fluxo do participante mora no repo principal (CybercondriaNovo);
-// os dois falam com o mesmo backend (Supabase + função make-server-ba772e44).
-// As páginas de estudo continuam nos arquivos, mas fora das rotas.
+// O fluxo do participante mora no repo principal (CyberStudyUSP);
+// os dois falam com o mesmo backend (Supabase + funcao make-server-ba772e44).
 export const router = createBrowserRouter([
   { path: "/", Component: () => <Navigate to="/admin" replace /> },
 
-  // ─── Admin pages ──────────────────────────────────────────────────────────────
+  // --- Admin pages ------------------------------------------------------------
   { path: "/admin", Component: AdminLoginPage },
+  { path: "/admin/guia", Component: StudyGuidePage },
+  { path: "/admin/dicionario", Component: DictionaryPage },
+  { path: "/admin/analises", Component: AnalysisGuidePage },
+  { path: "/admin/conferir", Component: QualityExportPage },
+  { path: "/admin/participante/:id", Component: ParticipantDossierPage },
   { path: "/admin/dashboard", Component: DashboardPage },
   { path: "/admin/participants", Component: ParticipantsPage },
   { path: "/admin/sociodemografico", Component: SociodemographicAdminPage },
