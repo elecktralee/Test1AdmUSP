@@ -9,9 +9,11 @@ import {
   buildItemsExport,
   buildTrialsExport,
   buildContactsExport,
+  buildDCCAResultsExport,
   buildCodebookCSVText,
   buildCodebookMarkdownText,
   buildRStarterScript,
+  buildPythonDPCCAScript,
   buildServiceReadme,
   formatDelimitedString,
   triggerTextDownload,
@@ -142,11 +144,26 @@ export default function ExportCenterPage() {
         },
       ];
 
-      if (serviceId === "r_studio") {
+      if (serviceId === "r_studio" || serviceId === "dcca_dpcca") {
         files.push({
           name: "script_inicial_analise.R",
           content: buildRStarterScript(dateStr),
         });
+      }
+
+      if (serviceId === "dcca_dpcca") {
+        const dccaRes = buildDCCAResultsExport(targetRows, allTrials);
+        const dccaCsv = formatDelimitedString(dccaRes.headers, dccaRes.rows, preset.format);
+        files.push(
+          {
+            name: `dcca_intraindividual_resultados_${dateStr}.csv`,
+            content: dccaCsv,
+          },
+          {
+            name: "script_dpcca_python.py",
+            content: buildPythonDPCCAScript(dateStr),
+          }
+        );
       }
 
       triggerZipDownload(`cyberstudy_${serviceId}_${scopeSuffix}_${dateStr}.zip`, files);
@@ -214,6 +231,24 @@ export default function ExportCenterPage() {
     }
   };
 
+  const handleSingleDCCA = async () => {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    setBusyKey("single_dcca");
+    try {
+      const allTrials = await adminApi.igtTrials();
+      const dcca = buildDCCAResultsExport(targetRows, allTrials);
+      triggerTextDownload(
+        `dcca_intraindividual_resultados_${scopeSuffix}_${dateStr}.csv`,
+        formatDelimitedString(dcca.headers, dcca.rows, customFormat)
+      );
+      markExportNow();
+    } catch (e: any) {
+      alert("Erro ao calcular saída DCCA: " + (e?.message || "desconhecido"));
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const handleSingleContacts = async () => {
     const dateStr = new Date().toISOString().slice(0, 10);
     setBusyKey("single_contacts");
@@ -237,6 +272,7 @@ export default function ExportCenterPage() {
     r_studio: "bg-sky-50 text-sky-700 border-sky-200",
     spss_excel: "bg-emerald-50 text-emerald-700 border-emerald-200",
     osf_zenodo: "bg-amber-50 text-amber-800 border-amber-200",
+    dcca_dpcca: "bg-violet-50 text-violet-700 border-violet-200",
   };
 
   return (
@@ -471,7 +507,7 @@ export default function ExportCenterPage() {
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
             <button
               type="button"
               disabled={loading || targetRows.length === 0}
@@ -498,6 +534,16 @@ export default function ExportCenterPage() {
             >
               <span>{busyKey === "single_trials" ? "Baixando..." : "igt_tentativas"}</span>
               <Code2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={loading || Boolean(busyKey) || targetRows.length === 0}
+              onClick={handleSingleDCCA}
+              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-bold transition-colors"
+              title="Tabela pronta 1 linha/pessoa com rhoDCCA e DPCCA ja calculados para JASP/R"
+            >
+              <span>{busyKey === "single_dcca" ? "Calculando..." : "dcca_resultados"}</span>
+              <Download className="w-4 h-4" />
             </button>
             <button
               type="button"
