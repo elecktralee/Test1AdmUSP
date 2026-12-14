@@ -6,6 +6,7 @@ import {
   Compass,
   Users,
   BookOpen,
+  BookMarked,
   FileSpreadsheet,
   LineChart,
   ShieldCheck,
@@ -39,6 +40,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/admin/participants", label: "Participantes & Prontuários", icon: Users, group: "coleta" },
 
   { path: "/admin/guia", label: "Guia do Estudo", icon: BookOpen, group: "entender" },
+  { path: "/admin/manuais", label: "Manuais das Escalas", icon: BookMarked, group: "entender" },
   { path: "/admin/dicionario", label: "Dicionário de Variáveis", icon: FileSpreadsheet, group: "entender" },
   { path: "/admin/analises", label: "Como Usar nas Análises", icon: LineChart, group: "entender" },
 

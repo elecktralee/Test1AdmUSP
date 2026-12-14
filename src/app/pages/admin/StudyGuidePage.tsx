@@ -48,6 +48,14 @@ export default function StudyGuidePage() {
               </button>
               <button
                 type="button"
+                onClick={() => navigate("/admin/manuais")}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold transition-colors border border-white/20"
+              >
+                <BookOpen className="w-4 h-4" />
+                Manuais das Escalas
+              </button>
+              <button
+                type="button"
                 onClick={() => navigate("/admin/dicionario")}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-colors border border-white/15"
               >

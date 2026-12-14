@@ -7,6 +7,7 @@ import IGTAdminPage from "./pages/admin/IGTAdminPage";
 import IGTDCCAPage from "./pages/admin/IGTDCCAPage";
 import ContactsAdminPage from "./pages/admin/ContactsAdminPage";
 import StudyGuidePage from "./pages/admin/StudyGuidePage";
+import ScaleManualsPage from "./pages/admin/ScaleManualsPage";
 import DictionaryPage from "./pages/admin/DictionaryPage";
 import AnalysisGuidePage from "./pages/admin/AnalysisGuidePage";
 import QualityExportPage from "./pages/admin/QualityExportPage";
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
   // --- Admin pages ------------------------------------------------------------
   { path: "/admin", Component: AdminLoginPage },
   { path: "/admin/guia", Component: StudyGuidePage },
+  { path: "/admin/manuais", Component: ScaleManualsPage },
   { path: "/admin/dicionario", Component: DictionaryPage },
   { path: "/admin/analises", Component: AnalysisGuidePage },
   { path: "/admin/conferir", Component: QualityExportPage },
