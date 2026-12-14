@@ -14,7 +14,7 @@ export default function AdminLoginPage() {
 
   useEffect(() => {
     const token = storage.get<string>(STORAGE_KEYS.ADMIN_TOKEN);
-    if (token) navigate("/admin/dashboard");
+    if (token) navigate("/admin/guia");
   }, [navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -25,7 +25,7 @@ export default function AdminLoginPage() {
     try {
       const res = await adminApi.login(username.trim(), password);
       storage.set(STORAGE_KEYS.ADMIN_TOKEN, res.token);
-      navigate("/admin/dashboard");
+      navigate("/admin/guia");
     } catch (_err: any) {
       setError("Usuário ou senha incorretos. Tente novamente.");
     } finally {

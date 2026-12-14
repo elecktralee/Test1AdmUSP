@@ -1,7 +1,21 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { useNavigate } from "react-router";
 import { AdminLayout } from "../../components/admin/AdminLayout";
 import { adminApi } from "../../utils/api";
+import { computeCohortBlockCurves } from "../../utils/researchFlags";
 import IGTResultsScreen from "../study/IGTResultsScreen";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ReferenceLine,
+} from "recharts";
+import { RefreshCw, Download, UserCheck, BarChart3 } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 interface SummaryRow {
@@ -92,10 +106,12 @@ function ParticipantCard({
   row,
   userLabel,
   onView,
+  onOpenDossier,
 }: {
   row: SummaryRow;
   userLabel: string;
   onView: () => void;
+  onOpenDossier: () => void;
 }) {
   const igtScore = row.net_total;
   const balanceGain = row.final_balance - 2000;
@@ -125,12 +141,23 @@ function ParticipantCard({
             {fmtDate(row.created_at)} · Grupo {(row.igt_group ?? 0) + 1} · {row.total_trials} tentativas
           </p>
         </div>
-        <button
-          onClick={onView}
-          className="flex-shrink-0 flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
-        >
-          📊 Ver Output
-        </button>
+        <div className="flex flex-wrap gap-2 flex-shrink-0">
+          <button
+            onClick={onOpenDossier}
+            className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition-colors"
+            title="Abrir prontuário completo do participante"
+          >
+            <UserCheck size={15} />
+            Prontuário
+          </button>
+          <button
+            onClick={onView}
+            className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
+          >
+            <BarChart3 size={15} />
+            Ver Output
+          </button>
+        </div>
       </div>
 
       {/* Row 2: key stats */}
@@ -183,6 +210,7 @@ function ParticipantCard({
 
 // ── IGTAdminPage ───────────────────────────────────────────────────────────────
 export default function IGTAdminPage() {
+  const navigate = useNavigate();
   const [summaries, setSummaries] = useState<SummaryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -225,6 +253,8 @@ export default function IGTAdminPage() {
     });
     return map;
   }, [summaries]);
+
+  const cohortCurve = useMemo(() => computeCohortBlockCurves(summaries), [summaries]);
 
   const handleView = async (row: SummaryRow) => {
     setSelected(row);
@@ -328,9 +358,9 @@ export default function IGTAdminPage() {
         {/* Header */}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h2 className="text-2xl font-bold text-slate-800">IGT — Visualizador de Dados</h2>
+            <h2 className="text-2xl font-bold text-slate-800">IGT · Desempenho e Curva por Blocos</h2>
             <p className="text-slate-500 text-sm mt-0.5">
-              Output completo por participante · mesma interface do teste
+              Curva média de aprendizagem (C+D vs A+B nos 5 blocos) e output individual
             </p>
           </div>
           <div className="flex gap-2">
@@ -338,7 +368,8 @@ export default function IGTAdminPage() {
               onClick={load}
               className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors"
             >
-              🔄 Atualizar
+              <RefreshCw size={14} />
+              Atualizar
             </button>
             {summaries.length > 0 && (
               <button
@@ -352,7 +383,10 @@ export default function IGTAdminPage() {
                     Exportando…
                   </>
                 ) : (
-                  <>💾 Exportar Todos (TSV)</>
+                  <>
+                    <Download size={14} />
+                    Exportar Todos (TSV)
+                  </>
                 )}
               </button>
             )}
@@ -406,6 +440,53 @@ export default function IGTAdminPage() {
               </span>
             </div>
 
+            {/* Cohort Green x Red Learning Curve */}
+            {cohortCurve.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">
+                      Curva Média da Amostra · Baralhos Vantajosos (C+D) vs Desvantajosos (A+B)
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Proporção média nos 5 blocos de 20 escolhas (referência pontilhada em 50% = acaso)
+                    </p>
+                  </div>
+                </div>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={cohortCurve} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#475569" }} />
+                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12, fill: "#475569" }} />
+                      <ReferenceLine y={50} stroke="#94a3b8" strokeDasharray="4 4" />
+                      <Tooltip
+                        formatter={(val: any, name: string) => [`${val}%`, name]}
+                        contentStyle={{ borderRadius: "12px", borderColor: "#e2e8f0", fontSize: "12px" }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: "12px" }} />
+                      <Line
+                        type="monotone"
+                        dataKey="vantajosoPct"
+                        name="Baralhos Vantajosos (C+D)"
+                        stroke="#16a34a"
+                        strokeWidth={3}
+                        dot={{ r: 4, fill: "#16a34a" }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="desvantajosoPct"
+                        name="Baralhos Desvantajosos (A+B)"
+                        stroke="#dc2626"
+                        strokeWidth={3}
+                        dot={{ r: 4, fill: "#dc2626" }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+
             {/* Participant cards */}
             <div className="grid grid-cols-1 gap-4">
               {summaries.map((row) => (
@@ -414,6 +495,7 @@ export default function IGTAdminPage() {
                   row={row}
                   userLabel={userLabelMap[row.participant_id] ?? "—"}
                   onView={() => handleView(row)}
+                  onOpenDossier={() => navigate(`/admin/participante/${row.participant_id}`)}
                 />
               ))}
             </div>

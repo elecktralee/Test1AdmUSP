@@ -1,10 +1,21 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { AdminLayout } from "../../components/admin/AdminLayout";
-import { DataTable } from "../../components/admin/DataTable";
+import { DataTable, Column } from "../../components/admin/DataTable";
 import { adminApi } from "../../utils/api";
-import { storage, STORAGE_KEYS } from "../../utils/storage";
-import { Trash2 } from "lucide-react";
+import { Trash2, RefreshCw, Eye, EyeOff, FileUser } from "lucide-react";
+
+const TECHNICAL_PARTICIPANT_KEYS = new Set([
+  "ip_address",
+  "user_agent",
+  "country",
+  "state",
+  "city",
+  "consent_type",
+  "consent_at",
+  "session_start",
+  "session_end",
+]);
 
 type Dataset =
   | "participants"
@@ -21,14 +32,16 @@ interface TableViewPageProps {
 
 const CONFIGS: Record<Dataset, {
   title: string;
+  subtitle: string;
   fetchFn: () => Promise<any[]>;
-  columns: { key: string; label: string; render?: (v: any, row: any) => React.ReactNode }[];
+  columns: Column[];
 }> = {
   participants: {
-    title: "Participantes",
+    title: "Participantes & Prontuários",
+    subtitle: "Lista de sessões coletadas · clique em Prontuário para linha do tempo e escores",
     fetchFn: () => adminApi.participants(),
     columns: [
-      { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
+      { key: "participant_id", label: "ID", tooltip: "Identificador interno anônimo (UUID) da sessão", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
       { key: "created_at", label: "Data", render: (v) => v ? new Date(v).toLocaleString("pt-BR") : "—" },
       { key: "status", label: "Status", render: (v) => (
         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${v === "completed" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
@@ -73,9 +86,10 @@ const CONFIGS: Record<Dataset, {
 
   sociodemografico: {
     title: "Dados Sociodemográficos",
+    subtitle: "Perfil etário, regional e hábitos de saúde online",
     fetchFn: () => adminApi.sociodemographic(),
     columns: [
-      { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
+      { key: "participant_id", label: "ID", tooltip: "Identificador anônimo da sessão", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
       { key: "created_at", label: "Data", render: (v) => v ? new Date(v).toLocaleString("pt-BR") : "—" },
       { key: "age", label: "Idade" },
       { key: "gender", label: "Gênero" },
@@ -92,22 +106,23 @@ const CONFIGS: Record<Dataset, {
       { key: "health_search_frequency", label: "Freq. Busca Saúde" },
       { key: "healthcare_access", label: "Acesso à Saúde" },
       { key: "state_uf", label: "UF (declarada)" },
-      { key: "fora_faixa_alvo", label: "Fora da faixa-alvo (26+)", render: (v) => v === undefined || v === null ? <span className="text-slate-400 text-xs">—</span> : v ? <span className="text-amber-600 text-xs font-medium">Sim</span> : <span className="text-slate-400 text-xs">Não</span> },
+      { key: "fora_faixa_alvo", label: "Fora da faixa-alvo (26+)", tooltip: "Marca não destrutiva para separar 26+ da amostra primária 18-25 anos", render: (v) => v === undefined || v === null ? <span className="text-slate-400 text-xs">—</span> : v ? <span className="text-amber-600 text-xs font-medium">Sim</span> : <span className="text-slate-400 text-xs">Não</span> },
     ],
   },
 
   css33: {
-    title: "CSS-33 — Respostas",
+    title: "CSS-33 · Respostas",
+    subtitle: "Pontuação estrita 0-4 por item (total 0-132; 5 itens não pertencem às 5 subescalas)",
     fetchFn: () => adminApi.css33(),
     columns: [
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
       { key: "created_at", label: "Data", render: (v) => v ? new Date(v).toLocaleString("pt-BR") : "—" },
-      { key: "total_score", label: "Escore Total", render: (v) => <span className="font-bold text-indigo-700">{v}</span> },
-      { key: "score_compulsion", label: "Compulsão" },
-      { key: "score_distress", label: "Sofrimento" },
-      { key: "score_excess", label: "Excessividade" },
-      { key: "score_reassurance", label: "Reasseguramento" },
-      { key: "score_distrust", label: "Desconfiança" },
+      { key: "total_score", label: "Escore Total", tooltip: "Soma dos 33 itens (0-132)", render: (v) => <span className="font-bold text-indigo-700">{v}</span> },
+      { key: "score_compulsion", label: "Compulsão", tooltip: "Subescala Compulsão (0-28)" },
+      { key: "score_distress", label: "Sofrimento", tooltip: "Subescala Sofrimento (0-16)" },
+      { key: "score_excess", label: "Excessividade", tooltip: "Subescala Excessividade (0-32)" },
+      { key: "score_reassurance", label: "Reasseguramento", tooltip: "Subescala Reasseguramento (0-16)" },
+      { key: "score_distrust", label: "Desconfiança", tooltip: "Subescala Desconfiança (0-20)" },
       ...Array.from({ length: 33 }, (_, i) => ({
         key: `responses`,
         label: `Item ${i + 1}`,
@@ -117,12 +132,13 @@ const CONFIGS: Record<Dataset, {
   },
 
   gad7: {
-    title: "GAD-7 — Respostas",
+    title: "GAD-7 · Respostas",
+    subtitle: "Covariável de ansiedade generalizada (0-21; >=10 é rastreio de atenção, não diagnóstico)",
     fetchFn: () => adminApi.gad7(),
     columns: [
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
       { key: "created_at", label: "Data", render: (v) => v ? new Date(v).toLocaleString("pt-BR") : "—" },
-      { key: "total_score", label: "Escore Total", render: (v) => <span className="font-bold text-sky-700">{v}</span> },
+      { key: "total_score", label: "Escore Total", tooltip: "Soma dos 7 itens (0-21)", render: (v) => <span className="font-bold text-sky-700">{v}</span> },
       ...Array.from({ length: 7 }, (_, i) => ({
         key: `item_${i + 1}`,
         label: `Item ${i + 1}`,
@@ -132,12 +148,13 @@ const CONFIGS: Record<Dataset, {
   },
 
   gse: {
-    title: "GSE — Respostas",
+    title: "GSE · Respostas",
+    subtitle: "Moderadora de autoeficácia geral percebida (10-40 pontos)",
     fetchFn: () => adminApi.gse(),
     columns: [
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
       { key: "created_at", label: "Data", render: (v) => v ? new Date(v).toLocaleString("pt-BR") : "—" },
-      { key: "total_score", label: "Escore Total", render: (v) => <span className="font-bold text-emerald-700">{v}</span> },
+      { key: "total_score", label: "Escore Total", tooltip: "Soma dos 10 itens (10-40)", render: (v) => <span className="font-bold text-emerald-700">{v}</span> },
       ...Array.from({ length: 10 }, (_, i) => ({
         key: `item_${i + 1}`,
         label: `Item ${i + 1}`,
@@ -147,7 +164,8 @@ const CONFIGS: Record<Dataset, {
   },
 
   "igt-summary": {
-    title: "IGT — Resumo",
+    title: "IGT · Blocos",
+    subtitle: "Resumo das 100 tentativas e escore líquido (C+D)-(A+B) em 5 blocos de 20",
     fetchFn: () => adminApi.igtSummary(),
     columns: [
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
@@ -177,7 +195,8 @@ const CONFIGS: Record<Dataset, {
   },
 
   "igt-trials": {
-    title: "IGT — Tentativas Individuais",
+    title: "IGT · Tentativas",
+    subtitle: "Série longa tentativa a tentativa (base para ρDCCA intraindividual)",
     fetchFn: () => adminApi.igtTrials(),
     columns: [
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
@@ -238,6 +257,8 @@ export default function TableViewPage({ dataset }: TableViewPageProps) {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showTechnical, setShowTechnical] = useState(false);
+  const [quickFilter, setQuickFilter] = useState<string>("all");
 
   const config = CONFIGS[dataset];
 
@@ -254,61 +275,168 @@ export default function TableViewPage({ dataset }: TableViewPageProps) {
     }
   }, [dataset, config]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    setQuickFilter("all");
+    load();
+  }, [load]);
+
+  const filteredData = useMemo(() => {
+    if (dataset === "participants") {
+      if (quickFilter === "completed") return data.filter((r) => r.status === "completed");
+      if (quickFilter === "in_progress") return data.filter((r) => r.status !== "completed");
+      if (quickFilter === "shared") return data.filter((r) => r.shared_image || r.shared_link);
+    }
+    if (dataset === "sociodemografico") {
+      if (quickFilter === "target_18_25") return data.filter((r) => !r.fora_faixa_alvo && Number(r.age) >= 18 && Number(r.age) <= 25);
+      if (quickFilter === "age_26_plus") return data.filter((r) => Boolean(r.fora_faixa_alvo) || Number(r.age) > 25);
+    }
+    return data;
+  }, [data, dataset, quickFilter]);
+
+  const visibleColumns = useMemo(() => {
+    const baseCols =
+      dataset === "participants" && !showTechnical
+        ? config.columns.filter((c) => !TECHNICAL_PARTICIPANT_KEYS.has(c.key))
+        : config.columns;
+
+    if (dataset !== "participants") return baseCols;
+
+    return [
+      ...baseCols,
+      {
+        key: "open_dossier",
+        label: "Prontuário",
+        sortable: false,
+        render: (_v: any, row: any) => (
+          <button
+            type="button"
+            onClick={() => navigate(`/admin/participante/${row.participant_id}`)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition-colors"
+            title="Abrir linha do tempo, bandeiras de qualidade e curva IGT"
+          >
+            <FileUser size={13} />
+            Abrir
+          </button>
+        ),
+      },
+      {
+        key: "actions",
+        label: "Piloto",
+        sortable: false,
+        tooltip: "Exclusivo da fase piloto. Bloquear antes da coleta oficial.",
+        render: (_v: any, row: any) => (
+          <button
+            type="button"
+            title="Apagar registro de teste (uso exclusivo em piloto)"
+            aria-label="Apagar registro de teste"
+            onClick={async () => {
+              const confirmacao = window.confirm(
+                "MODO PILOTO: Deseja realmente apagar todos os dados deste registro de teste? Esta ação não pode ser desfeita e não deve ser usada após o início da coleta oficial."
+              );
+              if (confirmacao) {
+                try {
+                  await adminApi.deleteParticipant(row.participant_id);
+                  setData((prev) => prev.filter((p) => p.participant_id !== row.participant_id));
+                } catch (err) {
+                  console.error("Erro ao deletar participante", err);
+                  alert("Falha ao apagar registro de teste");
+                }
+              }
+            }}
+            className="text-red-600 hover:text-red-800 p-1 rounded hover:bg-red-50"
+          >
+            <Trash2 size={15} />
+          </button>
+        ),
+      },
+    ];
+  }, [config.columns, dataset, navigate, showTechnical]);
 
   return (
     <AdminLayout>
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-start sm:items-center justify-between flex-wrap gap-3">
           <div>
             <h2 className="text-2xl font-bold text-slate-800">{config.title}</h2>
-            <p className="text-slate-500 text-sm mt-0.5">Base de dados do estudo</p>
+            <p className="text-slate-500 text-sm mt-0.5">{config.subtitle}</p>
           </div>
-          <button
-            onClick={load}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors"
-          >
-            🔄 Atualizar
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {dataset === "participants" && (
+              <button
+                type="button"
+                onClick={() => setShowTechnical((s) => !s)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                  showTechnical
+                    ? "bg-amber-50 border-amber-200 text-amber-800"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+                title="Exibir ou ocultar IP, User-Agent, país/cidade e timestamps técnicos"
+              >
+                {showTechnical ? <EyeOff size={14} /> : <Eye size={14} />}
+                {showTechnical ? "Ocultar campos técnicos" : "Mostrar campos técnicos (IP/UA)"}
+              </button>
+            )}
+            <button
+              onClick={load}
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 hover:bg-slate-50 transition-colors"
+            >
+              <RefreshCw size={14} />
+              Atualizar
+            </button>
+          </div>
         </div>
+
+        {(dataset === "participants" || dataset === "sociodemografico") && (
+          <div className="flex flex-wrap gap-2">
+            {dataset === "participants" &&
+              [
+                { id: "all", label: `Todos (${data.length})` },
+                { id: "completed", label: `Concluídos (${data.filter((r) => r.status === "completed").length})` },
+                { id: "in_progress", label: `Em progresso (${data.filter((r) => r.status !== "completed").length})` },
+                { id: "shared", label: `Compartilharam (${data.filter((r) => r.shared_image || r.shared_link).length})` },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setQuickFilter(pill.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                    quickFilter === pill.id
+                      ? "bg-indigo-600 border-indigo-600 text-white"
+                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            {dataset === "sociodemografico" &&
+              [
+                { id: "all", label: `Todos (${data.length})` },
+                { id: "target_18_25", label: "Faixa principal (18-25)" },
+                { id: "age_26_plus", label: "Coorte extra (26+)" },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setQuickFilter(pill.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                    quickFilter === pill.id
+                      ? "bg-indigo-600 border-indigo-600 text-white"
+                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+          </div>
+        )}
 
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4">{error}</div>
         )}
 
         <DataTable
-          data={data}
-          columns={[
-            ...config.columns,
-            ...(dataset === "participants" ? [{
-              key: "actions",
-              label: "Ações (piloto)",
-              render: (_v: any, row: any) => (
-                <button
-                  type="button"
-                  title="Apagar registro de teste (uso exclusivo em piloto)"
-                  aria-label="Apagar registro de teste"
-                  onClick={async () => {
-                    const confirmacao = window.confirm(
-                      "MODO PILOTO: Deseja realmente apagar todos os dados deste registro de teste? Esta ação não pode ser desfeita e não deve ser usada após o início da coleta oficial."
-                    );
-                    if (confirmacao) {
-                      try {
-                        await adminApi.deleteParticipant(row.participant_id);
-                        setData(prev => prev.filter(p => p.participant_id !== row.participant_id));
-                      } catch (err) {
-                        console.error("Erro ao deletar participante", err);
-                        alert("Falha ao apagar registro de teste");
-                      }
-                    }
-                  }}
-                  className="text-red-600 hover:text-red-800"
-                >
-                  <Trash2 size={16} />
-                </button>
-              ),
-            }] : []),
-          ]}
+          data={filteredData}
+          columns={visibleColumns}
           title={config.title}
           loading={loading}
           emptyMessage="Nenhum dado encontrado para esta base"
