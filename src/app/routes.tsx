@@ -9,6 +9,7 @@ import StudyGuidePage from "./pages/admin/StudyGuidePage";
 import DictionaryPage from "./pages/admin/DictionaryPage";
 import AnalysisGuidePage from "./pages/admin/AnalysisGuidePage";
 import QualityExportPage from "./pages/admin/QualityExportPage";
+import ExportCenterPage from "./pages/admin/ExportCenterPage";
 import ParticipantDossierPage from "./pages/admin/ParticipantDossierPage";
 
 // Wrappers for typed TableViewPage
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
   { path: "/admin/dicionario", Component: DictionaryPage },
   { path: "/admin/analises", Component: AnalysisGuidePage },
   { path: "/admin/conferir", Component: QualityExportPage },
+  { path: "/admin/exportar", Component: ExportCenterPage },
   { path: "/admin/participante/:id", Component: ParticipantDossierPage },
   { path: "/admin/dashboard", Component: DashboardPage },
   { path: "/admin/participants", Component: ParticipantsPage },
