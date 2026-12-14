@@ -20,48 +20,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-// ─── Study API ───────────────────────────────────────────────────────────────
-
-export const studyApi = {
-  init: () =>
-    request<{ success: boolean; participantId: string; igtGroup: number; sessionStart: string }>(
-      "/study/init",
-      { method: "POST" }
-    ),
-
-  consent: (id: string) =>
-    request<{ success: boolean }>(`/study/consent/${id}`, { method: "POST" }),
-
-  saveSociodemographic: (id: string, data: Record<string, any>) =>
-    request<{ success: boolean }>(`/study/sociodemographic/${id}`, {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
-
-  saveCSS33: (id: string, responses: Record<string, number>) =>
-    request<{ success: boolean; total_score: number }>(`/study/css33/${id}`, {
-      method: "POST",
-      body: JSON.stringify({ responses }),
-    }),
-
-  saveGSE: (id: string, responses: Record<string, number>) =>
-    request<{ success: boolean; total_score: number }>(`/study/gse/${id}`, {
-      method: "POST",
-      body: JSON.stringify({ responses }),
-    }),
-
-  saveIGT: (id: string, trials: any[], finalBalance: number) =>
-    request<{ success: boolean }>(`/study/igt/${id}`, {
-      method: "POST",
-      body: JSON.stringify({ trials, finalBalance }),
-    }),
-
-  complete: (id: string) =>
-    request<{ success: boolean; durationMinutes: number }>(`/study/complete/${id}`, {
-      method: "POST",
-    }),
-};
-
 // ─── Admin API ───────────────────────────────────────────────────────────────
 
 export const adminApi = {
