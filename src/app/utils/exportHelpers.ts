@@ -3,6 +3,7 @@ import { buildCodebookCSVText, buildCodebookMarkdownText } from "../data/studyGu
 import {
   DEFAULT_IGT_DCCA_SCALES,
   computeParticipantIntraindividualDCCA,
+  computeCohortDMC2,
   type IGTSeriesKey,
 } from "./dccaMath";
 
@@ -137,6 +138,67 @@ export function triggerTextDownload(filename: string, content: string, mime = "t
   URL.revokeObjectURL(url);
 }
 
+const CSS_ORIG_EXCESS = [1, 2, 11, 13, 18, 19, 21, 30];
+const CSS_ORIG_COMPULSION = [3, 6, 8, 12, 14, 17, 24, 25];
+const CSS_ORIG_DISTRESS = [5, 7, 10, 20, 22, 23, 29, 31];
+const CSS_ORIG_REASSURANCE = [4, 15, 16, 26, 27, 32];
+const CSS_ORIG_MISTRUST_REV = [9, 28, 33];
+const CSS12_ITEMS = [1, 2, 4, 10, 12, 13, 14, 16, 17, 20, 22, 26];
+
+export function computeLiteratureCSSScores(responses: Record<string, any> | undefined | null) {
+  if (!responses || typeof responses !== "object") {
+    return {
+      css33_total_reverso: null,
+      css30_sem_mistrust: null,
+      css12_total: null,
+      css_excess_orig: null,
+      css_compulsion_orig: null,
+      css_distress_orig: null,
+      css_reassurance_orig: null,
+      css_mistrust_orig_rev: null,
+    };
+  }
+  const hasAll33 = Array.from({ length: 33 }, (_, i) => responses[`item_${i + 1}`]).every(
+    (v) => v !== undefined && v !== null && !Number.isNaN(Number(v))
+  );
+  if (!hasAll33) {
+    return {
+      css33_total_reverso: null,
+      css30_sem_mistrust: null,
+      css12_total: null,
+      css_excess_orig: null,
+      css_compulsion_orig: null,
+      css_distress_orig: null,
+      css_reassurance_orig: null,
+      css_mistrust_orig_rev: null,
+    };
+  }
+
+  const getVal = (idx: number) => Number(responses[`item_${idx}`]);
+  const sumItems = (indices: number[]) => indices.reduce((acc, idx) => acc + getVal(idx), 0);
+
+  const css_excess_orig = sumItems(CSS_ORIG_EXCESS);
+  const css_compulsion_orig = sumItems(CSS_ORIG_COMPULSION);
+  const css_distress_orig = sumItems(CSS_ORIG_DISTRESS);
+  const css_reassurance_orig = sumItems(CSS_ORIG_REASSURANCE);
+  const css_mistrust_orig_rev = CSS_ORIG_MISTRUST_REV.reduce((acc, idx) => acc + (4 - getVal(idx)), 0);
+
+  const css30_sem_mistrust = css_excess_orig + css_compulsion_orig + css_distress_orig + css_reassurance_orig;
+  const css33_total_reverso = css30_sem_mistrust + css_mistrust_orig_rev;
+  const css12_total = sumItems(CSS12_ITEMS);
+
+  return {
+    css33_total_reverso,
+    css30_sem_mistrust,
+    css12_total,
+    css_excess_orig,
+    css_compulsion_orig,
+    css_distress_orig,
+    css_reassurance_orig,
+    css_mistrust_orig_rev,
+  };
+}
+
 export function buildWideExport(rows: ParticipantQualityRow[], excludeTechnical: boolean) {
   const headers = [
     "participant_id",
@@ -170,6 +232,14 @@ export function buildWideExport(rows: ParticipantQualityRow[], excludeTechnical:
     "css33_excess",
     "css33_reassurance",
     "css33_distrust",
+    "css33_total_reverso",
+    "css30_sem_mistrust",
+    "css12_total",
+    "css_excess_orig",
+    "css_compulsion_orig",
+    "css_distress_orig",
+    "css_reassurance_orig",
+    "css_mistrust_orig_rev",
     "gad7_total",
     "gse_total",
     "igt_total_trials",
@@ -198,73 +268,84 @@ export function buildWideExport(rows: ParticipantQualityRow[], excludeTechnical:
     "flag_elegivel_analise",
   ];
 
-  const csvRows = rows.map((r) => [
-    r.participant_id,
-    r.participant.created_at,
-    r.participant.status,
-    r.participant.duration_minutes,
-    r.participant.igt_group,
-    r.participant.device_type,
-    r.participant.browser,
-    r.participant.os,
-    ...(excludeTechnical
-      ? []
-      : [
-          r.participant.ip_address,
-          r.participant.country,
-          r.participant.state,
-          r.participant.city,
-          r.participant.user_agent,
-        ]),
-    r.socio?.age,
-    r.socio?.fora_faixa_alvo,
-    r.socio?.gender,
-    r.socio?.race_color,
-    r.socio?.religion,
-    r.socio?.education,
-    r.socio?.occupation,
-    r.socio?.marital_status,
-    r.socio?.monthly_income,
-    r.socio?.internet_hours,
-    r.socio?.chronic_condition,
-    r.socio?.psychiatric_diagnosis,
-    r.socio?.medications,
-    r.socio?.health_search_frequency,
-    r.socio?.healthcare_access,
-    r.socio?.state_uf,
-    r.css33?.total_score,
-    r.css33?.score_compulsion,
-    r.css33?.score_distress,
-    r.css33?.score_excess,
-    r.css33?.score_reassurance,
-    r.css33?.score_distrust,
-    r.gad7?.total_score,
-    r.gse?.total_score,
-    r.igtSum?.total_trials,
-    r.igtSum?.final_balance,
-    r.igtSum?.count_advantageous,
-    r.igtSum?.count_disadvantageous,
-    r.igtSum?.net_total,
-    r.igtSum?.net1,
-    r.igtSum?.net2,
-    r.igtSum?.net3,
-    r.igtSum?.net4,
-    r.igtSum?.net5,
-    Boolean(r.participant.shared_link),
-    Boolean(r.participant.shared_image),
-    r.participant.share_link_count ?? 0,
-    r.participant.share_image_count ?? 0,
-    r.longstring_css33,
-    r.flag_tcle,
-    r.flag_idade_18_25,
-    r.flag_26_plus,
-    r.flag_escalas_completas,
-    r.flag_igt_100,
-    r.flag_tempo_atipico,
-    r.flag_longstring_alerta,
-    r.flag_atencao_ok,
-    r.flag_elegivel_analise,
-  ]);
+  const csvRows = rows.map((r) => {
+    const litCss = computeLiteratureCSSScores(r.css33?.responses);
+    return [
+      r.participant_id,
+      r.participant.created_at,
+      r.participant.status,
+      r.participant.duration_minutes,
+      r.participant.igt_group,
+      r.participant.device_type,
+      r.participant.browser,
+      r.participant.os,
+      ...(excludeTechnical
+        ? []
+        : [
+            r.participant.ip_address,
+            r.participant.country,
+            r.participant.state,
+            r.participant.city,
+            r.participant.user_agent,
+          ]),
+      r.socio?.age,
+      r.socio?.fora_faixa_alvo,
+      r.socio?.gender,
+      r.socio?.race_color,
+      r.socio?.religion,
+      r.socio?.education,
+      r.socio?.occupation,
+      r.socio?.marital_status,
+      r.socio?.monthly_income,
+      r.socio?.internet_hours,
+      r.socio?.chronic_condition,
+      r.socio?.psychiatric_diagnosis,
+      r.socio?.medications,
+      r.socio?.health_search_frequency,
+      r.socio?.healthcare_access,
+      r.socio?.state_uf,
+      r.css33?.total_score,
+      r.css33?.score_compulsion,
+      r.css33?.score_distress,
+      r.css33?.score_excess,
+      r.css33?.score_reassurance,
+      r.css33?.score_distrust,
+      litCss.css33_total_reverso,
+      litCss.css30_sem_mistrust,
+      litCss.css12_total,
+      litCss.css_excess_orig,
+      litCss.css_compulsion_orig,
+      litCss.css_distress_orig,
+      litCss.css_reassurance_orig,
+      litCss.css_mistrust_orig_rev,
+      r.gad7?.total_score,
+      r.gse?.total_score,
+      r.igtSum?.total_trials,
+      r.igtSum?.final_balance,
+      r.igtSum?.count_advantageous,
+      r.igtSum?.count_disadvantageous,
+      r.igtSum?.net_total,
+      r.igtSum?.net1,
+      r.igtSum?.net2,
+      r.igtSum?.net3,
+      r.igtSum?.net4,
+      r.igtSum?.net5,
+      Boolean(r.participant.shared_link),
+      Boolean(r.participant.shared_image),
+      r.participant.share_link_count ?? 0,
+      r.participant.share_image_count ?? 0,
+      r.longstring_css33,
+      r.flag_tcle,
+      r.flag_idade_18_25,
+      r.flag_26_plus,
+      r.flag_escalas_completas,
+      r.flag_igt_100,
+      r.flag_tempo_atipico,
+      r.flag_longstring_alerta,
+      r.flag_atencao_ok,
+      r.flag_elegivel_analise,
+    ];
+  });
 
   return { headers, rows: csvRows };
 }
@@ -409,8 +490,10 @@ export function buildDCCAResultsExport(
   allTrials: any[],
   xKey: IGTSeriesKey = "advantageous",
   yKey: IGTSeriesKey = "response_time_ms",
-  zKey: IGTSeriesKey | null = "running_total",
-  scales: readonly number[] = DEFAULT_IGT_DCCA_SCALES
+  zKey: IGTSeriesKey | null = "hover_switches",
+  scales: readonly number[] = DEFAULT_IGT_DCCA_SCALES,
+  dmcYKey: IGTSeriesKey = "advantageous",
+  dmcXKeys: IGTSeriesKey[] = ["response_time_ms", "hover_switches"]
 ) {
   const trialsByPid = new Map<string, any[]>();
   for (const t of allTrials || []) {
@@ -420,6 +503,11 @@ export function buildDCCAResultsExport(
     if (list) list.push(t);
     else trialsByPid.set(pid, [t]);
   }
+
+  const eligibleCohort = rows
+    .map((r) => ({ participant_id: r.participant_id, trials: trialsByPid.get(r.participant_id) || [] }))
+    .filter((p) => p.trials.length >= 10);
+  const dmcCohort = computeCohortDMC2(eligibleCohort, dmcYKey, dmcXKeys, scales);
 
   const headers = [
     "participant_id",
@@ -436,6 +524,12 @@ export function buildDCCAResultsExport(
     "rho_media",
     ...scales.map((s) => `rho_s${s}`),
     ...(zKey ? ["dpcca_media", ...scales.map((s) => `dpcca_s${s}`)] : []),
+    "dmc2_y",
+    "dmc2_preditores",
+    "dmc2_media",
+    "dmc2_mse",
+    ...scales.map((s) => `dmc2_s${s}`),
+    ...scales.map((s) => `dmc2_diff_s${s}`),
   ];
 
   const csvRows: any[][] = [];
@@ -443,6 +537,7 @@ export function buildDCCAResultsExport(
     const trials = trialsByPid.get(r.participant_id) || [];
     if (trials.length < 10) continue;
     const res = computeParticipantIntraindividualDCCA(r.participant_id, trials, xKey, yKey, zKey, scales);
+    const dmc = dmcCohort.byParticipant.get(r.participant_id);
     csvRows.push([
       r.participant_id,
       r.flag_elegivel_analise,
@@ -458,6 +553,12 @@ export function buildDCCAResultsExport(
       res.rhoMean,
       ...res.scales.map((sp) => sp.rho),
       ...(zKey ? [res.dpccaMean, ...res.scales.map((sp) => sp.dpcca)] : []),
+      dmcYKey,
+      dmcXKeys.filter((k) => k !== dmcYKey).join("+"),
+      dmc?.dmc2Mean ?? null,
+      dmc?.mse ?? null,
+      ...(dmc ? dmc.scales.map((sp) => sp.dmc2) : scales.map(() => null)),
+      ...(dmc ? dmc.scales.map((sp) => sp.diff) : scales.map(() => null)),
     ]);
   }
 
@@ -468,7 +569,7 @@ export function buildPythonDPCCAScript(
   dateStr: string,
   xKey: IGTSeriesKey = "advantageous",
   yKey: IGTSeriesKey = "response_time_ms",
-  zKey: IGTSeriesKey = "running_total"
+  zKey: IGTSeriesKey = "hover_switches"
 ): string {
   return `"""
 Script Python - rhoDCCA e DPCCA intraindividual (Zebende 2011; Yuan et al., 2015)

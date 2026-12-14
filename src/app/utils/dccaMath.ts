@@ -1,5 +1,6 @@
 /**
- * Motor matematico compartilhado para rhoDCCA (Zebende, 2011) e DPCCA (Yuan et al., 2015).
+ * Motor matematico compartilhado para rhoDCCA (Zebende, 2011), DPCCA (Yuan et al., 2015)
+ * e DMCx2 / diff_j / MSE(j) (Zebende & da Silva Filho, 2018; Ribeiro et al., 2025).
  * Usado tanto no calculo intraindividual tentativa-a-tentativa do IGT quanto no painel exploratorio.
  */
 
@@ -233,4 +234,168 @@ export function computeParticipantIntraindividualDCCA(
     dpccaMean:
       validDpcca.length > 0 ? +(validDpcca.reduce((a, b) => a + b, 0) / validDpcca.length).toFixed(4) : null,
   };
+}
+
+/** Resolve sistema linear A * w = b via eliminacao gaussiana com pivoteamento parcial */
+function solveLinearSystem(A: number[][], b: number[]): number[] | null {
+  const n = b.length;
+  if (n === 0 || A.length !== n) return null;
+  const M = A.map((row, i) => [...row, b[i]]);
+
+  for (let col = 0; col < n; col++) {
+    let maxRow = col;
+    let maxVal = Math.abs(M[col][col]);
+    for (let r = col + 1; r < n; r++) {
+      const val = Math.abs(M[r][col]);
+      if (val > maxVal) {
+        maxVal = val;
+        maxRow = r;
+      }
+    }
+    if (!Number.isFinite(maxVal) || maxVal <= 1e-9) return null;
+    if (maxRow !== col) {
+      const tmp = M[col];
+      M[col] = M[maxRow];
+      M[maxRow] = tmp;
+    }
+
+    const pivot = M[col][col];
+    for (let r = col + 1; r < n; r++) {
+      const factor = M[r][col] / pivot;
+      for (let c = col; c <= n; c++) {
+        M[r][c] -= factor * M[col][c];
+      }
+    }
+  }
+
+  const w = new Array<number>(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let sum = M[i][n];
+    for (let j = i + 1; j < n; j++) {
+      sum -= M[i][j] * w[j];
+    }
+    if (Math.abs(M[i][i]) <= 1e-9) return null;
+    w[i] = sum / M[i][i];
+    if (!Number.isFinite(w[i])) return null;
+  }
+  return w;
+}
+
+/**
+ * DMCx2 (Zebende & da Silva Filho, 2018; Ribeiro et al., 2025, Eq. 1-3):
+ * Coeficiente de correlacao cruzada multipla sem tendencia entre 1 serie dependente Y
+ * e k series independentes X_1..X_k na escala s. Retorna valor em [0, 1].
+ */
+export function dmc2AtScale(Y: number[], Xs: number[][], s: number): number | null {
+  const k = Xs.length;
+  if (k === 0) return null;
+  for (let i = 0; i < k; i++) {
+    if (Xs[i].length !== Y.length) return null;
+  }
+
+  const rVec: number[] = [];
+  for (let i = 0; i < k; i++) {
+    const r = dccaAtScale(Y, Xs[i], s);
+    if (r === null) return null;
+    rVec.push(r);
+  }
+
+  const P: number[][] = Array.from({ length: k }, () => new Array<number>(k).fill(1));
+  for (let i = 0; i < k; i++) {
+    for (let j = i + 1; j < k; j++) {
+      const rij = dccaAtScale(Xs[i], Xs[j], s);
+      if (rij === null) return null;
+      P[i][j] = rij;
+      P[j][i] = rij;
+    }
+  }
+
+  const w = solveLinearSystem(P, rVec);
+  if (!w) return null;
+
+  let dmc2 = 0;
+  for (let i = 0; i < k; i++) {
+    dmc2 += rVec[i] * w[i];
+  }
+  if (!Number.isFinite(dmc2) || dmc2 < -1e-4 || dmc2 > 1 + 1e-4) return null;
+  return Math.max(0, Math.min(1, dmc2));
+}
+
+export interface DMC2ScalePoint {
+  scale: number;
+  dmc2: number | null;
+}
+
+export interface ParticipantDMC2Result {
+  participant_id: string;
+  trialCount: number;
+  scales: { scale: number; dmc2: number | null; diff: number | null }[];
+  dmc2Mean: number | null;
+  mse: number | null;
+}
+
+/**
+ * Calcula DMCx2 intraindividual por participante e os indices de assinatura da coorte
+ * diff_j(n) e MSE(j) conforme Ribeiro et al. (2025), Eqs. 4-7.
+ */
+export function computeCohortDMC2(
+  participants: { participant_id: string; trials: any[] }[],
+  yKey: IGTSeriesKey,
+  xKeys: IGTSeriesKey[],
+  scales: readonly number[] = DEFAULT_IGT_DCCA_SCALES
+): {
+  byParticipant: Map<string, ParticipantDMC2Result>;
+  cohortMeanByScale: { scale: number; dmc2Mean: number | null; nValid: number }[];
+} {
+  const cleanXKeys = xKeys.filter((k, idx) => k !== yKey && xKeys.indexOf(k) === idx);
+  const rawResults = participants.map((p) => {
+    const sorted = [...(p.trials || [])].sort((a, b) => Number(a.trial_number) - Number(b.trial_number));
+    const Y = extractSeries(sorted, yKey);
+    const Xs = cleanXKeys.map((k) => extractSeries(sorted, k));
+    const scalePoints: DMC2ScalePoint[] = scales.map((s) => {
+      const val = dmc2AtScale(Y, Xs, s);
+      return { scale: s, dmc2: val !== null ? +val.toFixed(4) : null };
+    });
+    return { participant_id: p.participant_id, trialCount: sorted.length, scalePoints };
+  });
+
+  const cohortMeanByScale = scales.map((s, idx) => {
+    const vals = rawResults
+      .map((r) => r.scalePoints[idx]?.dmc2)
+      .filter((v): v is number => v !== null);
+    return {
+      scale: s,
+      dmc2Mean: vals.length > 0 ? +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(4) : null,
+      nValid: vals.length,
+    };
+  });
+
+  const byParticipant = new Map<string, ParticipantDMC2Result>();
+  for (const r of rawResults) {
+    const scalesWithDiff = r.scalePoints.map((sp, idx) => {
+      const cohortMean = cohortMeanByScale[idx]?.dmc2Mean ?? null;
+      const diff =
+        sp.dmc2 !== null && cohortMean !== null ? +(sp.dmc2 - cohortMean).toFixed(4) : null;
+      return { scale: sp.scale, dmc2: sp.dmc2, diff };
+    });
+
+    const validDmc2 = scalesWithDiff.map((s) => s.dmc2).filter((v): v is number => v !== null);
+    const validDiffs = scalesWithDiff.map((s) => s.diff).filter((v): v is number => v !== null);
+    const dmc2Mean =
+      validDmc2.length > 0 ? +(validDmc2.reduce((a, b) => a + b, 0) / validDmc2.length).toFixed(4) : null;
+    const mse =
+      validDiffs.length > 0
+        ? +(validDiffs.reduce((a, d) => a + d * d, 0) / validDiffs.length).toFixed(6)
+        : null;
+
+    byParticipant.set(r.participant_id, {
+      participant_id: r.participant_id,
+      trialCount: r.trialCount,
+      scales: scalesWithDiff,
+      dmc2Mean,
+      mse,
+    });
+  }
+
+  return { byParticipant, cohortMeanByScale };
 }

@@ -273,6 +273,24 @@ export const CODEBOOK_ENTRIES: CodebookEntry[] = [
     howToUse: "Análise exploratória dimensional ou variável de controle separada.",
     caution: "Na literatura original Mistrust compreende 3 itens reversos (9,28,33) com baixa consistência (alfa ~0,62-0,64) e NÃO é invertido automaticamente no servidor.",
   },
+  {
+    variable: "css33_total_reverso / css30_sem_mistrust / css12_total",
+    label: "Escores CSS recalculados fiéis à literatura (exportação)",
+    dataset: "CSS-33",
+    typeRange: "0..132 | 0..120 | 0..48",
+    purpose: "Fornecer em participantes_largo.csv os escores corrigidos a partir dos 33 itens brutos.",
+    howToUse: "css33_total_reverso inverte itens 9,28,33 (4 - x); css30_sem_mistrust exclui Mistrust (Norr et al., 2015; Bajcar et al., 2019); css12_total calcula a versão breve CSS-12 (McElroy et al., 2019).",
+    caution: "Preferir css30_sem_mistrust ou css33_total_reverso nas análises principais conforme consistência verificada no Ômega de McDonald.",
+  },
+  {
+    variable: "css_excess_orig / css_compulsion_orig / css_distress_orig / css_reassurance_orig / css_mistrust_orig_rev",
+    label: "5 subescalas originais CSS-33 corrigidas (exportação)",
+    dataset: "CSS-33",
+    typeRange: "0..32 | 0..32 | 0..32 | 0..24 | 0..12",
+    purpose: "Recalcular automaticamente os 5 fatores originais de McElroy & Shevlin (2014) / Bajcar et al. (2019) sem alterar o banco bruto.",
+    howToUse: "Usar em análises exploratórias dimensionais no lugar das colunas antigas do servidor.",
+    caution: "css_mistrust_orig_rev já traz itens 9, 28 e 33 invertidos (4 - item).",
+  },
 
   // GAD-7
   {
