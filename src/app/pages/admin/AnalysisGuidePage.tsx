@@ -69,10 +69,10 @@ export default function AnalysisGuidePage() {
           </div>
           <button
             type="button"
-            onClick={() => navigate("/admin/conferir")}
+            onClick={() => navigate("/admin/exportar")}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shadow-sm"
           >
-            Ir para Exportação
+            Ir para Exportar & Serviços
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -109,6 +109,35 @@ export default function AnalysisGuidePage() {
           ))}
         </div>
 
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div>
+            <h3 className="font-bold text-slate-800 text-sm">Como usar cada aba do IGT no bloco "4. Analisar"</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              As três abas mostram o mesmo experimento em níveis diferentes de detalhe.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed">
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <p className="font-bold text-slate-800 mb-1">IGT · Desempenho & Curva</p>
+              <p className="text-slate-600">
+                Leitura visual e diagnóstica. Exibe a curva verde (C+D) x vermelha (A+B) da amostra e cartões individuais para abrir o Output final ou pular para o Prontuário do participante.
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <p className="font-bold text-slate-800 mb-1">IGT · Blocos</p>
+              <p className="text-slate-600">
+                Tabela agregada por pessoa (net_total e net1..net5). Útil para checar o desfecho primário da regressão/moderação e a evolução por blocos de 20 escolhas (LMM ou Friedman).
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <p className="font-bold text-slate-800 mb-1">IGT · Tentativas</p>
+              <p className="text-slate-600">
+                Série temporal completa (100 linhas por pessoa com baralho, ganho, perda, TR, entrada e hover_switches). Base obrigatória para ρDCCA intraindividual e modelos de latência (TR) no R.
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-700">
@@ -117,7 +146,7 @@ export default function AnalysisGuidePage() {
             <div>
               <h4 className="font-bold text-slate-800 text-sm">Fluxo recomendado no dia da análise</h4>
               <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                1) Conferir qualidade e baixar 4 presets + Codebook em <strong>Qualidade & Exportar</strong>. 2) Calcular Ômega no JASP com <code className="text-slate-700">escalas_itens.csv</code>. 3) Rodar regressão/moderação no R/JASP com <code className="text-slate-700">participantes_largo.csv</code>. 4) Se usar ρDCCA intraindividual, rodar sobre <code className="text-slate-700">igt_tentativas.csv</code> no R.
+                1) Conferir qualidade em <strong>Qualidade & Conferência</strong> e baixar o pacote pronto em <strong>Exportar & Serviços</strong>. 2) Calcular Ômega no JASP com <code className="text-slate-700">escalas_itens.csv</code>. 3) Rodar regressão/moderação no R/JASP com <code className="text-slate-700">participantes_largo.csv</code>. 4) Se usar ρDCCA intraindividual, rodar sobre <code className="text-slate-700">igt_tentativas.csv</code> no R.
               </p>
             </div>
           </div>

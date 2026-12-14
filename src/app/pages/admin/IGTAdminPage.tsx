@@ -15,7 +15,7 @@ import {
   Legend,
   ReferenceLine,
 } from "recharts";
-import { RefreshCw, Download, UserCheck, BarChart3 } from "lucide-react";
+import { RefreshCw, Download, UserCheck, BarChart3, Info } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 interface SummaryRow {
@@ -439,6 +439,34 @@ export default function IGTAdminPage() {
                 </strong>
               </span>
             </div>
+
+            {/* Written Guide Card */}
+            <details className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-700" open>
+              <summary className="cursor-pointer font-bold text-slate-800 flex items-center gap-2 select-none">
+                <Info size={15} className="text-indigo-600" />
+                Como ler e usar esta aba (IGT · Desempenho & Curva)
+              </summary>
+              <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 leading-relaxed">
+                <div className="bg-white border border-slate-200 rounded-xl p-3">
+                  <p className="font-bold text-slate-800 mb-1">1. Curva Verde vs Vermelha</p>
+                  <p className="text-slate-600">
+                    Compara a média de escolhas vantajosas (C+D, verde) e desvantajosas (A+B, vermelha) nos 5 blocos de 20 cartas. No Bloco 1 há exploração sob ambiguidade; dos Blocos 3 a 5 espera-se subida da linha verde acima da linha pontilhada (50%) quando há aprendizagem sob risco.
+                  </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-3">
+                  <p className="font-bold text-slate-800 mb-1">2. Cartões, Ver Output e Prontuário</p>
+                  <p className="text-slate-600">
+                    Use <strong>Ver Output</strong> para rever a tela final idêntica à do participante e <strong>Prontuário</strong> para cruzar o IGT com CSS-33, GAD-7, GSE, tempo de resposta mediano e bandeiras de qualidade (ex.: atenção e faixa 18-25).
+                  </p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-3">
+                  <p className="font-bold text-slate-800 mb-1">3. Quando ir para Blocos ou Tentativas</p>
+                  <p className="text-slate-600">
+                    Esta aba serve para inspeção visual e devolutiva. Para rodar testes estatísticos de média/aprendizagem use <strong>IGT · Blocos</strong> (<code className="bg-slate-100 px-1 rounded">net1..net5</code>); para análise temporal/ρDCCA intraindividual e TR use <strong>IGT · Tentativas</strong> ou baixe o pacote pronto em <strong>Exportar & Serviços</strong>.
+                  </p>
+                </div>
+              </div>
+            </details>
 
             {/* Cohort Green x Red Learning Curve */}
             {cohortCurve.length > 0 && (

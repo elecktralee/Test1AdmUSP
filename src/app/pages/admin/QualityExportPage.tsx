@@ -5,6 +5,15 @@ import { adminApi } from "../../utils/api";
 import { buildUnifiedQualityRows, type ParticipantQualityRow } from "../../utils/researchFlags";
 import { downloadCodebookCSV, downloadCodebookMarkdown } from "../../data/studyGuideData";
 import {
+  LAST_EXPORT_KEY,
+  buildWideExport,
+  buildItemsExport,
+  buildTrialsExport,
+  buildContactsExport,
+  formatDelimitedString,
+  triggerTextDownload,
+} from "../../utils/exportHelpers";
+import {
   Download,
   RefreshCw,
   CheckCircle2,
@@ -12,31 +21,15 @@ import {
   Eye,
   FileSpreadsheet,
   ShieldCheck,
+  PackageCheck,
 } from "lucide-react";
 
-const LAST_EXPORT_KEY = "cyberstudy_last_export_at";
-
-function triggerCSVDownload(filename: string, headers: string[], rows: any[][]) {
-  const csvRows = [
-    headers.join(","),
-    ...rows.map((r) =>
-      r
-        .map((v) => {
-          if (v === null || v === undefined) return "";
-          if (typeof v === "object") return `"${JSON.stringify(v).replace(/"/g, '""')}"`;
-          return `"${String(v).replace(/"/g, '""')}"`;
-        })
-        .join(",")
-    ),
-  ];
-  const blob = new Blob(["\ufeff" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+const STANDARD_CSV_FORMAT = {
+  delimiter: "," as const,
+  missingToken: "" as const,
+  booleanFormat: "native" as const,
+  bom: true,
+};
 
 export default function QualityExportPage() {
   const navigate = useNavigate();
@@ -113,159 +106,21 @@ export default function QualityExportPage() {
 
   const handleExportWide = () => {
     const date = new Date().toISOString().slice(0, 10);
-    const baseHeaders = [
-      "participant_id",
-      "created_at",
-      "status",
-      "duration_minutes",
-      "igt_group",
-      "device_type",
-      "browser",
-      "os",
-      ...(excludeTechnical ? [] : ["ip_address", "country", "state", "city", "user_agent"]),
-      "age",
-      "fora_faixa_alvo",
-      "gender",
-      "race_color",
-      "religion",
-      "education",
-      "occupation",
-      "marital_status",
-      "monthly_income",
-      "internet_hours",
-      "chronic_condition",
-      "psychiatric_diagnosis",
-      "medications",
-      "health_search_frequency",
-      "healthcare_access",
-      "state_uf",
-      "css33_total",
-      "css33_compulsion",
-      "css33_distress",
-      "css33_excess",
-      "css33_reassurance",
-      "css33_distrust",
-      "gad7_total",
-      "gse_total",
-      "igt_total_trials",
-      "igt_final_balance",
-      "igt_count_advantageous",
-      "igt_count_disadvantageous",
-      "igt_net_total",
-      "igt_net1",
-      "igt_net2",
-      "igt_net3",
-      "igt_net4",
-      "igt_net5",
-      "shared_link",
-      "shared_image",
-      "share_link_count",
-      "share_image_count",
-      "longstring_css33",
-      "flag_tcle",
-      "flag_idade_18_25",
-      "flag_26_plus",
-      "flag_escalas_completas",
-      "flag_igt_100",
-      "flag_tempo_atipico",
-      "flag_longstring_alerta",
-      "flag_atencao_ok",
-      "flag_elegivel_analise",
-    ];
-    const csvRows = exportTargetRows.map((r) => [
-      r.participant_id,
-      r.participant.created_at,
-      r.participant.status,
-      r.participant.duration_minutes,
-      r.participant.igt_group,
-      r.participant.device_type,
-      r.participant.browser,
-      r.participant.os,
-      ...(excludeTechnical
-        ? []
-        : [
-            r.participant.ip_address,
-            r.participant.country,
-            r.participant.state,
-            r.participant.city,
-            r.participant.user_agent,
-          ]),
-      r.socio?.age,
-      r.socio?.fora_faixa_alvo,
-      r.socio?.gender,
-      r.socio?.race_color,
-      r.socio?.religion,
-      r.socio?.education,
-      r.socio?.occupation,
-      r.socio?.marital_status,
-      r.socio?.monthly_income,
-      r.socio?.internet_hours,
-      r.socio?.chronic_condition,
-      r.socio?.psychiatric_diagnosis,
-      r.socio?.medications,
-      r.socio?.health_search_frequency,
-      r.socio?.healthcare_access,
-      r.socio?.state_uf,
-      r.css33?.total_score,
-      r.css33?.score_compulsion,
-      r.css33?.score_distress,
-      r.css33?.score_excess,
-      r.css33?.score_reassurance,
-      r.css33?.score_distrust,
-      r.gad7?.total_score,
-      r.gse?.total_score,
-      r.igtSum?.total_trials,
-      r.igtSum?.final_balance,
-      r.igtSum?.count_advantageous,
-      r.igtSum?.count_disadvantageous,
-      r.igtSum?.net_total,
-      r.igtSum?.net1,
-      r.igtSum?.net2,
-      r.igtSum?.net3,
-      r.igtSum?.net4,
-      r.igtSum?.net5,
-      Boolean(r.participant.shared_link),
-      Boolean(r.participant.shared_image),
-      r.participant.share_link_count ?? 0,
-      r.participant.share_image_count ?? 0,
-      r.longstring_css33,
-      r.flag_tcle,
-      r.flag_idade_18_25,
-      r.flag_26_plus,
-      r.flag_escalas_completas,
-      r.flag_igt_100,
-      r.flag_tempo_atipico,
-      r.flag_longstring_alerta,
-      r.flag_atencao_ok,
-      r.flag_elegivel_analise,
-    ]);
-    triggerCSVDownload(`participantes_largo_${date}.csv`, baseHeaders, csvRows);
+    const wide = buildWideExport(exportTargetRows, excludeTechnical);
+    triggerTextDownload(
+      `participantes_largo_${date}.csv`,
+      formatDelimitedString(wide.headers, wide.rows, STANDARD_CSV_FORMAT)
+    );
     markExportNow();
   };
 
   const handleExportItems = () => {
     const date = new Date().toISOString().slice(0, 10);
-    const headers = [
-      "participant_id",
-      "flag_elegivel_analise",
-      "css33_total",
-      ...Array.from({ length: 33 }, (_, i) => `css33_item_${i + 1}`),
-      "gad7_total",
-      ...Array.from({ length: 7 }, (_, i) => `gad7_item_${i + 1}`),
-      "gse_total",
-      ...Array.from({ length: 10 }, (_, i) => `gse_item_${i + 1}`),
-    ];
-    const csvRows = exportTargetRows.map((r) => [
-      r.participant_id,
-      r.flag_elegivel_analise,
-      r.css33?.total_score,
-      ...Array.from({ length: 33 }, (_, i) => r.css33?.responses?.[`item_${i + 1}`]),
-      r.gad7?.total_score,
-      ...Array.from({ length: 7 }, (_, i) => r.gad7?.responses?.[`item_${i + 1}`]),
-      r.gse?.total_score,
-      ...Array.from({ length: 10 }, (_, i) => r.gse?.responses?.[`item_${i + 1}`]),
-    ]);
-    triggerCSVDownload(`escalas_itens_${date}.csv`, headers, csvRows);
+    const items = buildItemsExport(exportTargetRows);
+    triggerTextDownload(
+      `escalas_itens_${date}.csv`,
+      formatDelimitedString(items.headers, items.rows, STANDARD_CSV_FORMAT)
+    );
     markExportNow();
   };
 
@@ -273,54 +128,12 @@ export default function QualityExportPage() {
     setExportingTrials(true);
     try {
       const date = new Date().toISOString().slice(0, 10);
-      const allowedIds = new Set(exportTargetRows.map((r) => r.participant_id));
-      const flagMap = new Map(exportTargetRows.map((r) => [r.participant_id, r.flag_elegivel_analise]));
       const allTrials = await adminApi.igtTrials();
-      const filtered = (allTrials || [])
-        .filter((t: any) => allowedIds.has(t.participant_id))
-        .sort((a: any, b: any) =>
-          a.participant_id === b.participant_id
-            ? Number(a.trial_number) - Number(b.trial_number)
-            : String(a.participant_id).localeCompare(String(b.participant_id))
-        );
-      const headers = [
-        "participant_id",
-        "flag_elegivel_analise",
-        "block",
-        "trial_in_block",
-        "trial_number",
-        "deck_chosen",
-        "deck_position",
-        "gain",
-        "loss",
-        "net_gain",
-        "running_total",
-        "response_time_ms",
-        "advantageous",
-        "hover_switches",
-        "input_type",
-      ];
-      const csvRows = filtered.map((t: any) => {
-        const tn = Number(t.trial_number);
-        return [
-          t.participant_id,
-          flagMap.get(t.participant_id) ?? false,
-          Math.ceil(tn / 20),
-          ((tn - 1) % 20) + 1,
-          tn,
-          t.deck_chosen,
-          t.deck_position,
-          t.gain,
-          t.loss,
-          t.net_gain,
-          t.running_total,
-          t.response_time_ms,
-          t.advantageous ? 1 : 0,
-          t.hover_switches ?? 0,
-          t.input_type || "unknown",
-        ];
-      });
-      triggerCSVDownload(`igt_tentativas_${date}.csv`, headers, csvRows);
+      const trials = buildTrialsExport(exportTargetRows, allTrials);
+      triggerTextDownload(
+        `igt_tentativas_${date}.csv`,
+        formatDelimitedString(trials.headers, trials.rows, STANDARD_CSV_FORMAT)
+      );
       markExportNow();
     } catch (e: any) {
       alert("Erro ao exportar tentativas do IGT: " + (e?.message || "desconhecido"));
@@ -333,15 +146,11 @@ export default function QualityExportPage() {
     try {
       const date = new Date().toISOString().slice(0, 10);
       const contacts = await adminApi.contacts();
-      const headers = ["created_at", "name", "email", "summary_optin", "future_optin"];
-      const csvRows = (contacts || []).map((c: any) => [
-        c.created_at,
-        c.name,
-        c.email,
-        c.summary_optin,
-        c.future_optin,
-      ]);
-      triggerCSVDownload(`contatos_optin_${date}.csv`, headers, csvRows);
+      const data = buildContactsExport(contacts);
+      triggerTextDownload(
+        `contatos_optin_${date}.csv`,
+        formatDelimitedString(data.headers, data.rows, STANDARD_CSV_FORMAT)
+      );
       markExportNow();
     } catch (e: any) {
       alert("Erro ao exportar contatos: " + (e?.message || "desconhecido"));
@@ -471,12 +280,22 @@ export default function QualityExportPage() {
               </button>
             </div>
 
-            <div className="flex items-center gap-3 pt-1 text-xs">
-              <button type="button" onClick={downloadCodebookCSV} className="text-indigo-600 font-semibold hover:underline">
-                Baixar Codebook (.csv)
-              </button>
-              <button type="button" onClick={downloadCodebookMarkdown} className="text-indigo-600 font-semibold hover:underline">
-                Baixar Codebook (.md)
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={downloadCodebookCSV} className="text-indigo-600 font-semibold hover:underline">
+                  Baixar Codebook (.csv)
+                </button>
+                <button type="button" onClick={downloadCodebookMarkdown} className="text-indigo-600 font-semibold hover:underline">
+                  Baixar Codebook (.md)
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/exportar")}
+                className="inline-flex items-center gap-1.5 text-indigo-700 font-bold hover:underline"
+              >
+                <PackageCheck className="w-4 h-4" />
+                Abrir Exportar & Serviços (.zip por software)
               </button>
             </div>
           </section>

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { AdminLayout } from "../../components/admin/AdminLayout";
 import { DataTable, Column } from "../../components/admin/DataTable";
 import { adminApi } from "../../utils/api";
-import { Trash2, RefreshCw, Eye, EyeOff, FileUser } from "lucide-react";
+import { Trash2, RefreshCw, Eye, EyeOff, FileUser, Info, PackageCheck } from "lucide-react";
 
 const TECHNICAL_PARTICIPANT_KEYS = new Set([
   "ip_address",
@@ -33,6 +33,10 @@ interface TableViewPageProps {
 const CONFIGS: Record<Dataset, {
   title: string;
   subtitle: string;
+  guide?: {
+    heading: string;
+    cards: { title: string; body: string }[];
+  };
   fetchFn: () => Promise<any[]>;
   columns: Column[];
 }> = {
@@ -166,6 +170,23 @@ const CONFIGS: Record<Dataset, {
   "igt-summary": {
     title: "IGT · Blocos",
     subtitle: "Resumo das 100 tentativas e escore líquido (C+D)-(A+B) em 5 blocos de 20",
+    guide: {
+      heading: "Como usar a aba IGT · Blocos na análise",
+      cards: [
+        {
+          title: "1 linha por participante",
+          body: "Reúne total_trials (esperado = 100), saldo final (início em R$ 2.000), contagem C+D vs A+B e o escore líquido NET Total = (C+D)-(A+B), que varia de -100 a +100 e é o desfecho primário da moderação CSS-33 x GSE.",
+        },
+        {
+          title: "Curva de aprendizagem (NET1 a NET5)",
+          body: "Cada coluna net1..net5 mede (C+D)-(A+B) em blocos de 20 jogadas (-20 a +20). Blocos 1 e 2 refletem ambiguidade inicial; Blocos 3 a 5 mostram se o participante aprendeu quais baralhos compensam a longo prazo.",
+        },
+        {
+          title: "O que rodar fora do painel",
+          body: "Para comparar os 5 blocos no tempo use Modelo Linear Misto (LMM) ou teste de Friedman. Para cruzar com CSS-33, GAD-7 e GSE já filtrando elegíveis (18-25), prefira Exportar & Serviços -> participantes_largo.csv.",
+        },
+      ],
+    },
     fetchFn: () => adminApi.igtSummary(),
     columns: [
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
@@ -197,6 +218,23 @@ const CONFIGS: Record<Dataset, {
   "igt-trials": {
     title: "IGT · Tentativas",
     subtitle: "Série longa tentativa a tentativa (base para ρDCCA intraindividual)",
+    guide: {
+      heading: "Como usar a aba IGT · Tentativas na análise",
+      cards: [
+        {
+          title: "100 linhas por participante (série longa)",
+          body: "Registra cada jogada de 1 a 100 em ordem cronológica: deck_chosen (A/B desvantajosos; C/D vantajosos), ganho, perda, líquido, saldo acumulado (running_total) e categoria advantageous (0/1).",
+        },
+        {
+          title: "Base obrigatória do ρDCCA intraindividual",
+          body: "Conforme Zebende (2011), o coeficiente ρDCCA deve ser calculado estritamente dentro da série de 100 tentativas de cada indivíduo (ex.: escolha vantajosa x TR ou saldo acumulado), nunca transversalmente entre pessoas.",
+        },
+        {
+          title: "Tempo de Resposta (TR) e Entrada",
+          body: "response_time_ms costuma ter cauda longa (use mediana ou GLMM Gamma/Inversa Gaussiana). Note que hover_switches vale apenas para mouse; em input_type = touch (celular) tende a zero por desenho.",
+        },
+      ],
+    },
     fetchFn: () => adminApi.igtTrials(),
     columns: [
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
@@ -432,6 +470,36 @@ export default function TableViewPage({ dataset }: TableViewPageProps) {
 
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4">{error}</div>
+        )}
+
+        {config.guide && (
+          <details className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-700" open>
+            <summary className="cursor-pointer font-bold text-slate-800 flex items-center justify-between gap-2 select-none">
+              <span className="inline-flex items-center gap-2">
+                <Info size={15} className="text-indigo-600" />
+                {config.guide.heading}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("/admin/exportar");
+                }}
+                className="inline-flex items-center gap-1 text-indigo-600 hover:underline font-semibold"
+              >
+                <PackageCheck size={14} />
+                Ir para Exportar & Serviços
+              </button>
+            </summary>
+            <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 leading-relaxed">
+              {config.guide.cards.map((card) => (
+                <div key={card.title} className="bg-white border border-slate-200 rounded-xl p-3">
+                  <p className="font-bold text-slate-800 mb-1">{card.title}</p>
+                  <p className="text-slate-600">{card.body}</p>
+                </div>
+              ))}
+            </div>
+          </details>
         )}
 
         <DataTable
