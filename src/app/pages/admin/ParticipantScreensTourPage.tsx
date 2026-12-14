@@ -87,44 +87,79 @@ const FAQ_ITEMS = [
 
 const TCLE_SECTIONS = [
   {
-    title: "1. Apresentação",
-    body: "Você está sendo convidado(a) a participar da pesquisa de mestrado “Quando buscar sintomas online afeta decisões: o papel da autoeficácia na cybercondria”, conduzida na FFCLRP-USP.",
+    title: "1. Apresentação da pesquisa",
+    paragraphs: [
+      "Você está sendo convidado(a) a participar, de forma voluntária, da pesquisa intitulada “Quando buscar sintomas online afeta decisões: o papel da auto-eficácia na cybercondria”, desenvolvida por Érica Silva Mascarenhas, mestranda do Programa de Pós-Graduação em Psicobiologia da Universidade de São Paulo, Ribeirão Preto, sob orientação do Prof. Dr. José Aparecido da Silva.",
+      "Antes de decidir sobre sua participação, leia atentamente as informações abaixo. Em caso de dúvida, não hesite em perguntar.",
+    ],
   },
   {
-    title: "2. Objetivo",
-    body: "Investigar como a busca excessiva por informações de saúde na internet (cybercondria) se relaciona à tomada de decisão sob incerteza e se a autoeficácia modera essa relação, controlando ansiedade generalizada.",
+    title: "2. Objetivo da pesquisa",
+    paragraphs: [
+      "Esta pesquisa tem como objetivo investigar a relação entre comportamentos de busca de informações de saúde na internet (cybercondria), a ansiedade, a autoeficácia e os processos de tomada de decisão em pessoas com 18 anos ou mais. Busca-se compreender de que forma o uso excessivo ou ansioso de fontes digitais de saúde pode influenciar julgamentos e escolhas cotidianas.",
+    ],
   },
   {
     title: "3. Procedimentos",
-    body: "Podem participar pessoas com 18 anos ou mais. Em uma única sessão online (~25 a 30 min), você responderá: (1) Questionário sociodemográfico (15 itens), (2) CSS-33 (33 itens), (3) GAD-7 (7 itens), (4) GSE (10 itens) e (5) Iowa Gambling Task (100 escolhas de cartas).",
+    paragraphs: [
+      "Podem participar pessoas com 18 anos ou mais. Este Termo é destinado a participantes com 18 anos ou mais. Caso concorde em participar, você realizará as etapas abaixo em uma única sessão online:",
+      "1) Questionário sociodemográfico (idade, gênero, cor ou raça, religião, escolaridade, ocupação, estado civil, renda familiar aproximada, estado onde mora opcional, horas de uso da internet, frequência de busca de saúde, tipo de acesso a serviços de saúde, condição crônica diagnosticada, diagnóstico de transtorno de ansiedade e uso regular de medicamentos).",
+      "2) Cyberchondria Severity Scale (CSS-33), escala de 33 itens sobre a busca de informações de saúde na internet e as reações a essa busca.",
+      "3) Generalized Anxiety Disorder-7 (GAD-7), escala de 7 itens sobre sintomas de ansiedade percebidos nas últimas duas semanas.",
+      "4) General Self-Efficacy Scale (GSE), escala de 10 itens sobre a confiança na própria capacidade de lidar com desafios.",
+      "5) Iowa Gambling Task (IGT), tarefa em que você faz 100 escolhas entre quatro baralhos de cartas, com dinheiro fictício, tentando ganhar o máximo possível (sem envolver dinheiro real). A plataforma também registra tempos de resposta e movimentação do cursor ou toques na tela durante as escolhas.",
+      "O tempo estimado de participação é de aproximadamente 25 a 30 minutos. Não há respostas certas ou erradas. A pesquisa é realizada com software desenvolvido especificamente para ela, de forma 100% online.",
+    ],
   },
   {
     title: "4. Riscos e desconfortos",
-    body: "Riscos mínimos, como leve cansaço ao responder questionários ou desconforto emocional ao refletir sobre preocupações com saúde. Você pode pausar ou desistir a qualquer momento.",
+    paragraphs: [
+      "Esta pesquisa apresenta riscos mínimos. Algumas perguntas tratam de sua saúde, de preocupações com saúde e de sintomas de ansiedade, o que pode gerar leve desconforto emocional. A tarefa do IGT também pode causar cansaço ou frustração, por envolver perdas fictícias. Você pode pausar ou interromper sua participação a qualquer momento, sem prejuízo, e pode deixar de responder a qualquer pergunta.",
+      "Caso suas respostas na escala de ansiedade (GAD-7) indiquem sintomas que merecem atenção ou se, após participar, você sentir necessidade de conversar sobre o que sentiu, a tela final exibirá orientações de acolhimento com serviços gratuitos, como a Unidade Básica de Saúde (UBS) de referência e o Centro de Psicologia Aplicada (CPA) da FFCLRP-USP (Ribeirão Preto), cujo atendimento depende da disponibilidade de vagas e demanda de cada local, não cabendo à equipe de pesquisa garanti-lo. Você também pode entrar em contato com a pesquisadora pelo e-mail cybercondria.usp@gmail.com (prazo de resposta de até 3 dias úteis), que orientará sobre encaminhamentos disponíveis, sem realização de diagnóstico ou atendimento clínico. Em situação de urgência, procure o serviço de saúde mais próximo.",
+      "Por se tratar de pesquisa online, existe também um risco, embora pequeno, de violação dos dados devido às limitações das tecnologias utilizadas. Para reduzir esse risco, os dados são armazenados em ambiente protegido por senha, com acesso restrito à equipe de pesquisa. Não há coleta de amostras biológicas, nem qualquer procedimento invasivo.",
+    ],
   },
   {
     title: "5. Benefícios",
-    body: "Não há benefício financeiro direto; ao final você recebe uma devolutiva educativa sobre seu desempenho e contribui para a compreensão científica sobre busca de sintomas online.",
+    paragraphs: [
+      "Sua participação contribuirá para a produção de conhecimento científico sobre saúde digital e comportamento humano. Os resultados desta pesquisa poderão subsidiar intervenções e políticas de saúde pública relacionadas ao uso responsável da internet para fins de saúde. Não há benefício direto e imediato para o(a) participante.",
+    ],
   },
   {
-    title: "6. Voluntariedade e recusa",
-    body: "A participação é totalmente voluntária. Você pode recusar ou interromper sem qualquer penalidade ou prejuízo.",
+    title: "6. Voluntariedade e direito de recusa",
+    paragraphs: [
+      "Sua participação é totalmente voluntária. Você tem plena liberdade para recusar-se a participar ou para retirar seu consentimento em qualquer fase da pesquisa, sem que isso acarrete qualquer penalidade, prejuízo ou constrangimento. Você dispõe de tempo para refletir sobre a participação e pode consultar outras pessoas antes de decidir.",
+      "Para solicitar a exclusão de seus dados após o preenchimento, basta enviar um e-mail para cybercondria.usp@gmail.com informando seu código pessoal único (ex.: MAR0703-48). Sem esse código, poderá não ser possível localizar seu questionário individual, pois as respostas não ficam ligadas ao seu nome; nesse caso, a pesquisadora esclarecerá a impossibilidade técnica de exclusão dos dados.",
+    ],
   },
   {
-    title: "7. Confidencialidade",
-    body: "Não coletamos nome ou CPF nos questionários. Seu código pessoal recebe um sufixo aleatório e é protegido por hash criptográfico, conforme LGPD e Resoluções CNS nº 466/2012 e nº 510/2016.",
+    title: "7. Confidencialidade e sigilo",
+    paragraphs: [
+      "Todas as informações fornecidas são confidenciais. Os dados serão analisados de forma agregada e nenhuma informação que permita sua identificação pessoal será divulgada. As respostas são codificadas por um número de identificação e pelo seu código pessoal único, guardado apenas como resumo irreversível (hash SHA-256), que permite retomar a participação ou solicitar a exclusão sem armazenar seu nome. Esta pesquisa não pede seu nome, CPF ou endereço residencial nas respostas do estudo; caso deseje receber o resumo dos resultados ou convites para estudos futuros ao final, o e-mail opcional é guardado em registro separado, sem vínculo com suas respostas. Os arquivos com os dados brutos serão armazenados em ambiente protegido por senha, com acesso restrito à equipe de pesquisa, e mantidos por um período mínimo de 5 (cinco) anos, conforme a Resolução CNS n.º 510/2016.",
+      "Limites da confidencialidade em ambiente virtual: as respostas são transmitidas pela internet e armazenadas em servidores de empresas terceiras que oferecem os serviços de hospedagem da plataforma e de banco de dados. Ainda assim, por se tratar de ambiente virtual, não é possível garantir sigilo absoluto, havendo risco de acesso indevido ou violação dos dados, situação que, caso ocorra, será comunicada aos participantes e ao Comitê de Ética. Para maior privacidade, recomenda-se responder em dispositivo pessoal e fechar o navegador ao terminar.",
+      "A plataforma também registra automaticamente informações técnicas de acesso, como tipo de dispositivo, navegador, sistema operacional, endereço IP e localização aproximada (país, estado e cidade), que servem para verificar o funcionamento do sistema, preservar a segurança da coleta e caracterizar o ambiente técnico da sessão.",
+      "As perguntas sobre cor ou raça, sobre religião e sobre saúde (condições de saúde, diagnósticos e uso de medicamentos) são consideradas dados sensíveis pela Lei Geral de Proteção de Dados (Lei n.º 13.709/2018). As perguntas sobre cor ou raça e religião são usadas apenas para descrever o perfil da amostra participante, e não fazem parte das hipóteses desta pesquisa. As perguntas sobre saúde servem para descrever a amostra e para aplicar os critérios de exclusão da pesquisa. Você pode escolher a opção “Prefiro não informar” ou “Prefiro não responder” em qualquer uma delas, sem qualquer prejuízo.",
+    ],
   },
   {
-    title: "8. Ressarcimento",
-    body: "A participação é gratuita e online, sem custos previstos de deslocamento ou material.",
+    title: "8. Ressarcimento e indenização",
+    paragraphs: [
+      "A participação nesta pesquisa não acarretará custos, nem haverá qualquer gratificação financeira. Em caso de despesas necessárias decorrentes da pesquisa, você será devidamente ressarcido pela pesquisadora responsável, mediante comprovação, como determina a Resolução CNS n.º 466/2012. Você também terá direito à indenização, caso sofra eventuais danos decorrentes da sua participação na pesquisa.",
+    ],
   },
   {
     title: "9. Contatos",
-    body: "Pesquisadora: Érica Silva Mascarenhas (cybercondria.usp@gmail.com). Comitê de Ética em Pesquisa (CEP FFCLRP-USP) · CAAE nº 02213126.2.0000.5407 · Parecer nº 8.941.642.",
+    paragraphs: [
+      "Pesquisadora: Érica Silva Mascarenhas · E-mail: cybercondria.usp@gmail.com · Telefone: (75) 98874-7523 · Orientador: Prof. Dr. José Aparecido da Silva.",
+      "CEP FFCLRP/USP (somente dúvidas éticas ou denúncias): Av. Bandeirantes, nº 3.900 - Rua Clóvis Vieira, Casa 40, Monte Alegre, CEP 14040-901 - Ribeirão Preto - SP · Fone: (16) 3315-4811 · E-mail: coetp@listas.ffclrp.usp.br · Atendimento: seg. a sex., 13h30 às 17h30.",
+      "CONEP (Comissão Nacional de Ética em Pesquisa): SEPN 510, Norte, Bloco A, 3º Andar, Ed. Ex-INAN, Brasília-DF · CEP 70750-521 · Tel.: (61) 3315-5878/5879.",
+    ],
   },
   {
-    title: "10. Registro do aceite",
-    body: "Ao marcar a caixa de concordância abaixo e avançar, você confirma ter 18 anos ou mais, ter lido este Termo e concordar em participar.",
+    title: "10. Registro do consentimento",
+    paragraphs: [
+      "Por se tratar de pesquisa online, o consentimento será registrado digitalmente. Ao marcar a opção abaixo e clicar no botão “SIM, ACEITO PARTICIPAR”, você estará manifestando seu consentimento para participar, de forma voluntária, após a leitura das informações contidas neste Termo.",
+    ],
   },
 ];
 
@@ -586,18 +621,27 @@ export default function ParticipantScreensTourPage() {
                           Baixar PDF
                         </span>
                       </div>
-                      <div className="space-y-3 max-h-[430px] overflow-y-auto pr-1">
+                      <div className="space-y-4 max-h-[520px] overflow-y-auto pr-2">
                         {TCLE_SECTIONS.map((sec) => (
-                          <div key={sec.title} className="space-y-0.5">
-                            <h4 className="font-bold text-slate-900">{sec.title}</h4>
-                            <p className="text-slate-600 leading-relaxed">{sec.body}</p>
+                          <div key={sec.title} className="space-y-1.5 border-b border-slate-100 pb-3 last:border-b-0">
+                            <h4 className="font-bold text-slate-900 text-xs">{sec.title}</h4>
+                            {sec.paragraphs.map((p, pi) => (
+                              <p key={pi} className="text-slate-600 leading-relaxed text-[11px]">
+                                {p}
+                              </p>
+                            ))}
                           </div>
                         ))}
                       </div>
                       <label className="flex items-center gap-2 pt-2 border-t border-slate-100 font-semibold text-slate-800">
                         <input type="checkbox" checked readOnly className="rounded text-blue-600" />
-                        Li o TCLE, tenho 18 anos ou mais e concordo em participar voluntariamente.
+                        Declaro que li as informações deste Termo de Consentimento Livre e Esclarecido (TCLE), esclareci minhas dúvidas e aceito participar voluntariamente desta pesquisa.
                       </label>
+                      <div className="flex justify-end">
+                        <span className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">
+                          SIM, ACEITO PARTICIPAR →
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -827,80 +871,110 @@ export default function ParticipantScreensTourPage() {
               </div>
             )}
 
-            {/* STEP 8: RESULTADOS & COMPARTILHAMENTO COMPLETO */}
+            {/* STEP 8: RESULTADOS IGT + TELA DEVOLUTIVA FINAL COMPLETA */}
             {step.id === 8 && (
               <div className="bg-[#081426] text-white p-4 sm:p-6 space-y-4 text-xs">
                 <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 p-4 flex items-start gap-2.5">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-black text-sm text-white">Participação concluída! Obrigada.</h4>
-                    <p className="text-slate-300 mt-0.5">
-                      Suas respostas foram registradas anonimamente. Abaixo está sua devolutiva educativa das escalas e do jogo de cartas.
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold mb-1">
+                      Participação finalizada · 6 de 6 etapas concluídas
+                    </span>
+                    <h4 className="font-black text-base text-white">Muito obrigada pela sua participação!</h4>
+                    <p className="text-slate-300 mt-0.5 leading-relaxed">
+                      Você concluiu todas as etapas do estudo sobre Cybercondria e Tomada de Decisão. Suas respostas contribuem diretamente para o conhecimento científico sobre saúde digital no Brasil.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="rounded-xl bg-[#0F223D] border border-white/10 p-3">
-                    <p className="text-[10px] text-slate-400">CSS-33 (0-132)</p>
-                    <p className="text-base font-black text-blue-300">54</p>
-                    <p className="text-[10px] text-slate-400">Busca moderada</p>
+                {/* Bloco de codigo pessoal + 5 blocos do IGT */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-4 rounded-xl bg-[#0F223D] border border-white/10 p-3.5 space-y-1.5">
+                    <p className="text-[10px] font-bold uppercase text-blue-300">Seu código pessoal único</p>
+                    <p className="font-mono font-black text-base tracking-widest text-white">MAR0703-48</p>
+                    <p className="text-[10px] text-slate-300 leading-relaxed">
+                      Guarde este código caso queira solicitar a exclusão dos seus dados pelo e-mail cybercondria.usp@gmail.com.
+                    </p>
                   </div>
-                  <div className="rounded-xl bg-[#0F223D] border border-white/10 p-3">
-                    <p className="text-[10px] text-slate-400">GAD-7 (0-21)</p>
-                    <p className="text-base font-black text-amber-300">11</p>
-                    <p className="text-[10px] text-amber-200">Faixa moderada (≥ 10)</p>
-                  </div>
-                  <div className="rounded-xl bg-[#0F223D] border border-white/10 p-3">
-                    <p className="text-[10px] text-slate-400">GSE (10-40)</p>
-                    <p className="text-base font-black text-emerald-300">31</p>
-                    <p className="text-[10px] text-slate-400">Autoeficácia elevada</p>
-                  </div>
-                  <div className="rounded-xl bg-[#0F223D] border border-white/10 p-3">
-                    <p className="text-[10px] text-slate-400">IGT Saldo Final</p>
-                    <p className="text-base font-black text-emerald-300">R$ 2.450</p>
-                    <p className="text-[10px] text-slate-400">NET total = +26</p>
+
+                  <div className="md:col-span-8 rounded-xl bg-[#0F223D] border border-white/10 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-slate-100">Desempenho no IGT por Bloco (20 escolhas cada)</p>
+                      <span className="font-black text-emerald-300">Saldo: R$ 2.450,00 (NET +26)</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2 text-center">
+                      {[
+                        { b: "Bloco 1", s: -4 },
+                        { b: "Bloco 2", s: 0 },
+                        { b: "Bloco 3", s: 6 },
+                        { b: "Bloco 4", s: 10 },
+                        { b: "Bloco 5", s: 14 },
+                      ].map((bl) => (
+                        <div key={bl.b} className="rounded-lg bg-[#081426] p-2 border border-white/10">
+                          <p className="text-[10px] text-slate-400">{bl.b}</p>
+                          <p
+                            className={`font-black text-sm mt-0.5 ${
+                              bl.s > 0 ? "text-emerald-400" : bl.s < 0 ? "text-rose-400" : "text-slate-300"
+                            }`}
+                          >
+                            {bl.s > 0 ? `+${bl.s}` : bl.s}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#0F223D] border border-white/10 p-4 space-y-2">
-                  <p className="font-bold text-slate-200">Desempenho por Bloco (20 escolhas cada)</p>
-                  <div className="grid grid-cols-5 gap-2 text-center">
-                    {[
-                      { b: "Bloco 1", s: -4 },
-                      { b: "Bloco 2", s: 0 },
-                      { b: "Bloco 3", s: 6 },
-                      { b: "Bloco 4", s: 10 },
-                      { b: "Bloco 5", s: 14 },
-                    ].map((bl) => (
-                      <div key={bl.b} className="rounded-lg bg-[#081426] p-2 border border-white/10">
-                        <p className="text-[10px] text-slate-400">{bl.b}</p>
-                        <p
-                          className={`font-black text-sm mt-0.5 ${
-                            bl.s > 0 ? "text-emerald-400" : bl.s < 0 ? "text-rose-400" : "text-slate-300"
-                          }`}
-                        >
-                          {bl.s > 0 ? `+${bl.s}` : bl.s}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-amber-500/15 border border-amber-400/30 p-3.5 flex items-start gap-2">
+                {/* Orientacao de acolhimento e cuidado (exibida quando GAD-7 >= 10) */}
+                <div className="rounded-xl bg-amber-500/15 border border-amber-400/35 p-4 space-y-2.5">
+                  <div className="flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                    <div className="text-[11px] text-amber-100">
-                      <strong>Acolhimento ético (GAD-7 ≥ 10):</strong> este resultado não equivale a diagnóstico clínico. Se você estiver sentindo sobrecarga ou ansiedade intensa, procure um profissional de saúde ou ligue gratuitamente para o CVV (<strong>188</strong>, 24h).
+                    <div>
+                      <h4 className="font-bold text-sm text-amber-100">Orientação de acolhimento e cuidado (exibida se GAD-7 ≥ 10)</h4>
+                      <p className="text-[11px] text-amber-100/90 mt-0.5">
+                        Suas respostas na escala de ansiedade (GAD-7) indicam sintomas que merecem atenção.{" "}
+                        <strong>Este retorno não constitui diagnóstico clínico.</strong>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="rounded-lg bg-[#081426]/70 border border-amber-300/20 p-2.5">
+                      <p className="font-bold text-amber-100">Unidade Básica de Saúde (UBS) de referência</p>
+                      <p className="text-[10px] text-slate-300 mt-0.5">
+                        Procure a UBS mais próxima da sua residência para avaliação e acolhimento gratuito pelo SUS.
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#081426]/70 border border-amber-300/20 p-2.5">
+                      <p className="font-bold text-amber-100">Centro de Psicologia Aplicada (CPA) · FFCLRP-USP</p>
+                      <p className="text-[10px] text-slate-300 mt-0.5">
+                        Serviço-escola gratuito vinculado à Universidade de São Paulo (Ribeirão Preto).
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-amber-100/85 leading-relaxed">
+                    O atendimento depende da disponibilidade de vagas e demanda de cada local, não cabendo à equipe garanti-lo. Em situação de urgência, procure o serviço de saúde mais próximo. Dúvidas sobre encaminhamentos: cybercondria.usp@gmail.com (até 3 dias úteis). A equipe não realiza atendimento clínico.
+                  </p>
+                </div>
+
+                {/* Contato opcional + Compartilhamento */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-[#0F223D] border border-white/10 p-3.5 space-y-2">
+                    <p className="font-bold text-white">Contato opcional (separado das suas respostas)</p>
+                    <p className="text-[10px] text-slate-300 leading-relaxed">
+                      Registro isolado, nunca ligado ao seu código:
+                    </p>
+                    <div className="space-y-1 text-[11px] text-slate-200">
+                      <div>☑ Quero receber o resumo dos resultados da pesquisa</div>
+                      <div>☐ Tenho interesse em convites para estudos futuros</div>
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#0F223D] border border-white/10 p-3.5 space-y-2">
                     <p className="font-bold flex items-center gap-1.5">
                       <Share2 className="w-4 h-4 text-blue-400" />
-                      Compartilhar o estudo &amp; contato opcional
+                      Compartilhar o estudo
                     </p>
                     <p className="text-[10px] text-slate-300">
-                      Convite para indicar conhecidos (link ou imagem) e formulário opt-in separado (sem vínculo ao código da pesquisa).
+                      “Você sente algo estranho e a primeira coisa que faz é pesquisar na internet? Participe da pesquisa Cybercondria e Tomada de Decisão (USP)”
                     </p>
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold text-[11px]">
@@ -909,7 +983,7 @@ export default function ParticipantScreensTourPage() {
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 font-semibold text-[11px]">
                         <Download className="w-3 h-3" />
-                        Baixar imagem
+                        Compartilhar card
                       </span>
                     </div>
                   </div>
