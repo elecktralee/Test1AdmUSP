@@ -14,6 +14,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   Legend, ReferenceLine, ResponsiveContainer,
 } from "recharts";
+import { dccaAtScale, dccaCurve, pearsonR, interpretRho } from "../../../utils/dccaMath";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export interface CorrelationPoint {
@@ -38,95 +39,6 @@ const SORT_OPTIONS = [
   { key: "igt_net",     label: "IGT Net Score" },
   { key: "age",         label: "Idade" },
 ];
-
-// ── DCCA Algorithm (Zebende 2011) ─────────────────────────────────────────────
-
-/** Remove linear trend from a segment, return residuals */
-function detrend(seg: number[]): number[] {
-  const n = seg.length;
-  const mx = (n - 1) / 2;
-  const my = seg.reduce((s, v) => s + v, 0) / n;
-  let sxy = 0, sx2 = 0;
-  for (let i = 0; i < n; i++) { sxy += (i - mx) * (seg[i] - my); sx2 += (i - mx) ** 2; }
-  const b = sx2 !== 0 ? sxy / sx2 : 0;
-  const a = my - b * mx;
-  return seg.map((v, i) => v - (a + b * i));
-}
-
-/** ρDCCA at a single scale s (overlapping windows) */
-function dccaAtScale(X: number[], Y: number[], s: number): number | null {
-  const N = X.length;
-  if (N < s + 2 || N !== Y.length || s < 2) return null;
-
-  // Mean-center and integrate (profile) — Passo 1 do slide
-  const mx = X.reduce((a, b) => a + b, 0) / N;
-  const my = Y.reduce((a, b) => a + b, 0) / N;
-  const Xp = [0], Yp = [0];
-  for (let i = 0; i < N; i++) { Xp.push(Xp[i] + X[i] - mx); Yp.push(Yp[i] + Y[i] - my); }
-
-  let sumXY = 0, sumX2 = 0, sumY2 = 0;
-  const numWindows = N - s; // (N − n) caixas sobrepostas — Passo 2
-
-  for (let v = 0; v < numWindows; v++) {
-    // Passo 2: cada caixa tem (n+1) valores: k = v até v+s (inclusive)
-    const xSeg = Xp.slice(v, v + s + 1); // s+1 valores
-    const ySeg = Yp.slice(v, v + s + 1);
-
-    // Passo 3: tendência local (ajuste linear) → resíduos X̃ e Ỹ
-    const ex = detrend(xSeg);
-    const ey = detrend(ySeg);
-
-    // Passo 4: f²_DCCA(n,i) = 1/(n+1) Σ_{k=i}^{i+n} (X_k − X̃)(Y_k − Ỹ)
-    // CORREÇÃO: somar n+1 termos (0 até s, inclusive) conforme o slide
-    for (let i = 0; i <= s; i++) {
-      sumXY += ex[i] * ey[i];
-      sumX2 += ex[i] * ex[i];
-      sumY2 += ey[i] * ey[i];
-    }
-  }
-  // Passo 5: F²_DCCA(n) = média das f²; os fatores 1/(N-n) e 1/(n+1) se cancelam no ρDCCA
-  // ρDCCA(n) = F²_DCCA(n) / [F_DFA_X(n) × F_DFA_Y(n)]
-  const denom = Math.sqrt(sumX2 * sumY2);
-  if (denom === 0) return null;
-  const rho = sumXY / denom;
-  return isNaN(rho) || !isFinite(rho) ? null : Math.max(-1, Math.min(1, rho));
-}
-
-/** Full ρDCCA curve over scale range */
-function dccaCurve(x: number[], y: number[], sMin: number, sMax: number) {
-  const out: { s: number; rho: number }[] = [];
-  for (let s = sMin; s <= sMax; s++) {
-    const rho = dccaAtScale(x, y, s);
-    if (rho !== null) out.push({ s, rho: +rho.toFixed(4) });
-  }
-  return out;
-}
-
-/** Pearson r for reference */
-function pearsonR(x: number[], y: number[]) {
-  const n = x.length;
-  if (n < 2) return null;
-  const mx = x.reduce((a, b) => a + b, 0) / n;
-  const my = y.reduce((a, b) => a + b, 0) / n;
-  let sxy = 0, sx2 = 0, sy2 = 0;
-  for (let i = 0; i < n; i++) {
-    sxy += (x[i] - mx) * (y[i] - my);
-    sx2 += (x[i] - mx) ** 2;
-    sy2 += (y[i] - my) ** 2;
-  }
-  const r = sxy / Math.sqrt(sx2 * sy2);
-  return isNaN(r) ? null : +r.toFixed(4);
-}
-
-function interpretRho(r: number) {
-  const a = Math.abs(r);
-  const d = r > 0 ? "positiva" : "negativa";
-  if (a < 0.10) return { label: "negligenciável", color: "text-slate-500", bar: "bg-slate-300" };
-  if (a < 0.30) return { label: `fraca ${d}`,     color: "text-amber-600", bar: r > 0 ? "bg-amber-300" : "bg-amber-300" };
-  if (a < 0.50) return { label: `moderada ${d}`,  color: "text-orange-600", bar: "bg-orange-400" };
-  if (a < 0.70) return { label: `forte ${d}`,     color: r > 0 ? "text-emerald-600" : "text-red-600", bar: r > 0 ? "bg-emerald-400" : "bg-red-400" };
-  return { label: `muito forte ${d}`,             color: r > 0 ? "text-emerald-700" : "text-red-700", bar: r > 0 ? "bg-emerald-500" : "bg-red-500" };
-}
 
 // ── Component ─────────────────────────────────────────────────────────────────
 interface Props { data: CorrelationPoint[] }
