@@ -89,3 +89,13 @@ Pacote: `test1-painel-v4.zip` (substitui v3). O servidor em `supabase/functions/
 - **CSS-33 e faixas etárias:** coluna corrigida para **"Reasseguramento"** e `ageGroups` no servidor ajustado para `18-25`, `26-34`, `35-44`, `45-54`, `55+` (separando a faixa-alvo aprovada 18 a 25 das demais idades).
 - **Aba ρDCCA (`DCCAPanel.tsx`):** aviso metodológico explícito informando que a tabela transversal do painel é apenas exploratória; o ρDCCA inferencial definitivo da dissertação é calculado exclusivamente em nível intraindividual sobre as 100 escolhas do IGT.
 - **Limpeza:** removida a pasta `src/imports/` e `public/termos/` desatualizados.
+
+## Atualização 14/12 (v5) - Rastreio de compartilhamento (Link x Imagem) e limpeza do painel
+
+Pacote: `test1-painel-v5.zip` (substitui v4). Servidor sincronizado em `supabase/functions/server/index.tsx` com `cybercondria-novo-repo-v8.zip`.
+
+- **Compartilhamento na conclusão:** nova rota `POST /study/share/:id` registrando compartilhamentos de link (`link`, `link_fallback`) e imagem PNG (`image`, `image_download`). Em `/admin/metrics`, `shareStats` restringe percentuais e médias estritamente aos participantes com `status === "completed"` para evitar distorção do denominador.
+- **Dashboard e Tabela:** card **Saída de Compartilhamento na Conclusão** em `DashboardPage.tsx` e coluna **Compartilhou** (`Imagem`, `Link`, `Não`) em `TableViewPage.tsx`.
+- **Registros de piloto e faixas:** `ageGroupOrder` inclui `<18` quando presente em dados antigos de piloto, e `fora_faixa_alvo` ausente exibe `—` em vez de `Não`.
+- **Remoção de código legado:** removidas as páginas de estudo antigas (`TALEPage.tsx`, `TCLEPage.tsx`, `PresentationPage.tsx`, `SociodemographicPage.tsx`, `CSS33Page.tsx`, `GSEPage.tsx`, `IGTPage.tsx`, `CompletionPage.tsx`), `LikertQuestion.tsx`, `StudyLayout.tsx` e `studyApi` não usados no painel (mantido apenas `IGTResultsScreen.tsx` usado por `IGTAdminPage.tsx`).
+- **Exclusão piloto:** `DELETE /admin/participants/:id` e botão `MODO PILOTO` permanecem ativos apenas até o fechamento da bateria de testes; bloquear antes de abrir a coleta oficial.
