@@ -18,6 +18,7 @@ import {
   Gamepad2,
   Layers,
   ListChecks,
+  Sigma,
   LogOut,
   Menu,
   X,
@@ -52,6 +53,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/admin/igt", label: "IGT · Desempenho & Curva", icon: Gamepad2, group: "analisar" },
   { path: "/admin/igt-summary", label: "IGT · Blocos", icon: Layers, group: "analisar" },
   { path: "/admin/igt-trials", label: "IGT · Tentativas", icon: ListChecks, group: "analisar" },
+  { path: "/admin/igt-dcca", label: "IGT · ρDCCA & DPCCA", icon: Sigma, group: "analisar" },
 ];
 
 const GROUP_LABELS: Record<NavItem["group"], string> = {
