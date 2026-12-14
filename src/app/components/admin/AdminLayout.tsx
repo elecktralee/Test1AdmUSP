@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   LineChart,
   ShieldCheck,
+  PackageCheck,
   ClipboardList,
   Globe,
   Activity,
@@ -40,7 +41,8 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/admin/dicionario", label: "Dicionário de Variáveis", icon: FileSpreadsheet, group: "entender" },
   { path: "/admin/analises", label: "Como Usar nas Análises", icon: LineChart, group: "entender" },
 
-  { path: "/admin/conferir", label: "Qualidade & Exportar", icon: ShieldCheck, group: "conferir" },
+  { path: "/admin/conferir", label: "Qualidade & Conferência", icon: ShieldCheck, group: "conferir" },
+  { path: "/admin/exportar", label: "Exportar & Serviços", icon: PackageCheck, group: "conferir" },
   { path: "/admin/sociodemografico", label: "Dados · Perfil", icon: ClipboardList, group: "conferir" },
   { path: "/admin/css33", label: "Dados · CSS-33", icon: Globe, group: "conferir" },
   { path: "/admin/gad7", label: "Dados · GAD-7", icon: Activity, group: "conferir" },
