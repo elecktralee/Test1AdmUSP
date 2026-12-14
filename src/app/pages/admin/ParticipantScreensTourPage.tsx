@@ -58,30 +58,120 @@ const GAD7_SCALE = [
 ];
 
 const WORKFLOW_TILES = [
-  { num: "1", name: "TCLE e seu código", meta: "18+ · Código anônimo" },
-  { num: "2", name: "Dados Sociodemográficos", meta: "Perfil do grupo" },
-  { num: "3", name: "CSS-33", meta: "33 perguntas" },
-  { num: "4", name: "GAD-7", meta: "7 perguntas" },
-  { num: "5", name: "GSE", meta: "10 perguntas" },
-  { num: "6", name: "Jogo das cartas (IGT)", meta: "Escolha do baralho + 100 jogadas" },
+  {
+    num: "1",
+    name: "TCLE e seu código",
+    meta: "18+ · Código anônimo",
+    icon: (
+      <svg viewBox="0 0 96 80" className="w-14 h-12" aria-hidden="true">
+        <ellipse cx="50" cy="44" rx="38" ry="30" fill="#dbeafe" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M32 14h26l12 12v40a4 4 0 0 1-4 4H32a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M58 14v12h12M36 34h22M36 42h26M36 50h16" />
+        <circle cx="66" cy="60" r="11" fill="#0070FF" />
+        <path d="M61 60l4 4 7-8" stroke="#ffffff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    num: "2",
+    name: "Dados Sociodemográficos",
+    meta: "Perfil do grupo",
+    icon: (
+      <svg viewBox="0 0 96 80" className="w-14 h-12" aria-hidden="true">
+        <ellipse cx="48" cy="44" rx="38" ry="30" fill="#dbeafe" />
+        <circle stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" cx="34" cy="32" r="9" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M18 62c2-10 8-15 16-15s14 5 16 15" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M58 28h22M58 40h18M58 52h22" />
+      </svg>
+    ),
+  },
+  {
+    num: "3",
+    name: "CSS-33",
+    meta: "33 perguntas",
+    icon: (
+      <svg viewBox="0 0 96 80" className="w-14 h-12" aria-hidden="true">
+        <ellipse cx="48" cy="42" rx="38" ry="30" fill="#dbeafe" />
+        <rect stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" x="24" y="10" width="32" height="60" rx="6" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M32 24h16M32 32h12" />
+        <circle cx="60" cy="48" r="11" fill="#ffffff" stroke="#0070FF" strokeWidth="3.2" />
+        <path d="M68 56l9 9" stroke="#0070FF" strokeWidth="3.6" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    num: "4",
+    name: "GAD-7",
+    meta: "7 perguntas",
+    icon: (
+      <svg viewBox="0 0 96 80" className="w-14 h-12" aria-hidden="true">
+        <ellipse cx="48" cy="42" rx="38" ry="30" fill="#dbeafe" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M12 44c8 0 8-16 16-16s8 30 16 30 8-22 16-22 8 12 16 12 6-4 8-4" />
+        <circle cx="44" cy="58" r="4.5" fill="#0070FF" />
+      </svg>
+    ),
+  },
+  {
+    num: "5",
+    name: "GSE",
+    meta: "10 perguntas",
+    icon: (
+      <svg viewBox="0 0 96 80" className="w-14 h-12" aria-hidden="true">
+        <ellipse cx="48" cy="44" rx="38" ry="30" fill="#dbeafe" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M10 68l24-34 12 16 10-12 30 30z" />
+        <path stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" d="M56 38V16" />
+        <path d="M56 16h16l-4 5 4 5H56z" fill="#0070FF" />
+      </svg>
+    ),
+  },
+  {
+    num: "6",
+    name: "Jogo das cartas (IGT)",
+    meta: "Escolha do baralho + 100 jogadas",
+    icon: (
+      <svg viewBox="0 0 96 80" className="w-14 h-12" aria-hidden="true">
+        <ellipse cx="48" cy="44" rx="40" ry="30" fill="#dbeafe" />
+        <rect x="9" y="28" width="18" height="28" rx="3" fill="#ffffff" stroke="#0f172a" strokeWidth="2" />
+        <text x="18" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">A</text>
+        <rect x="30" y="28" width="18" height="28" rx="3" fill="#ffffff" stroke="#0f172a" strokeWidth="2" />
+        <text x="39" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">B</text>
+        <rect x="51" y="24" width="18" height="28" rx="3" fill="#0070FF" stroke="#0f172a" strokeWidth="2" />
+        <text x="60" y="42" textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff">C</text>
+        <rect x="72" y="28" width="18" height="28" rx="3" fill="#ffffff" stroke="#0f172a" strokeWidth="2" />
+        <text x="81" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">D</text>
+      </svg>
+    ),
+  },
 ];
 
 const FAQ_ITEMS = [
   {
     q: "Quem pode participar",
-    a: "Pessoas com 18 anos ou mais que leem português. A faixa principal da análise é de 18 a 25 anos; participantes com 26 anos ou mais também podem concluir e ficam separados em coorte complementar.",
+    paragraphs: [
+      "Pessoas de 18 a 25 anos que leem português e têm acesso à internet.",
+      "Não podem participar pessoas com transtorno neurológico ou psiquiátrico grave que atrapalhe a compreensão das tarefas, nem quem usa medicamento psicotrópico que afete muito a atenção ou o humor.",
+    ],
   },
   {
     q: "O que acontece com as suas respostas",
-    a: "As respostas dos questionários e do jogo são armazenadas de forma anônima usando apenas um código pessoal com sufixo aleatório (sem nome completo ou CPF). Contatos opcionais para devolutiva ficam em tabela separada.",
+    paragraphs: [
+      "As respostas não levam o seu nome. Elas ficam ligadas só ao seu código pessoal, que serve para você pedir a exclusão dos dados pelo e-mail do projeto, se quiser.",
+      "Os dados ficam em ambiente protegido por senha, com acesso só da equipe, por pelo menos 5 anos. Os resultados são analisados em conjunto, sem identificar ninguém.",
+    ],
   },
   {
     q: "Se você se sentir mal",
-    a: "A participação é voluntária e pode ser interrompida a qualquer momento sem prejuízo. Ao final, se houver sinal de sobrecarga ansiosa (GAD-7 ≥ 10), são exibidas orientações acolhedoras e contatos de apoio gratuito (CVV 188).",
+    paragraphs: [
+      "Algumas perguntas falam de saúde e ansiedade. Você pode pausar, pular uma pergunta ou parar quando quiser, sem nenhum prejuízo.",
+      "A equipe responde pelo e-mail cybercondria.usp@gmail.com em até 3 dias úteis. Não fazemos atendimento psicológico, mas acolhemos e indicaremos um serviço de saúde.",
+    ],
   },
   {
     q: "Quem faz a pesquisa",
-    a: "Érica Silva Mascarenhas (Mestranda em Psicobiologia, FFCLRP-USP), sob orientação acadêmica, com aprovação do CEP FFCLRP-USP (CAAE nº 02213126.2.0000.5407 · Parecer nº 8.941.642).",
+    paragraphs: [
+      "Érica Silva Mascarenhas, mestranda do Programa de Pós-Graduação em Psicobiologia da FFCLRP-USP, com orientação do Prof. Dr. José Aparecido da Silva.",
+      "CEP FFCLRP-USP: (16) 3315-4811 · coetp@listas.ffclrp.usp.br.",
+    ],
   },
 ];
 
@@ -288,7 +378,8 @@ export default function ParticipantScreensTourPage() {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [darkTheme, setDarkTheme] = useState(false);
 
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [sampleLikert, setSampleLikert] = useState<number>(2);
   const [tcleSubtab, setTcleSubtab] = useState<"triagem" | "termo">("termo");
   const [socioPart, setSocioPart] = useState<0 | 1 | 2>(0);
 
@@ -490,58 +581,125 @@ export default function ParticipantScreensTourPage() {
                     </div>
                   </div>
 
-                  <div className="bg-[#0B1F3A] text-white rounded-xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  <div className="bg-[#0B1F3A] text-white rounded-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                     <div className="sm:col-span-4 font-black text-sm">Por que este estudo</div>
-                    <div className="sm:col-span-8 text-[11px] text-slate-200">
-                      Desenvolvido na FFCLRP-USP para investigar como a busca frequente de informações de saúde na internet se relaciona à tomada de decisão sob incerteza e à autoeficácia.
+                    <div className="sm:col-span-8 text-[11px] text-slate-200 space-y-1.5 leading-relaxed">
+                      <p>
+                        Cerca de metade dos usuários de internet no Brasil procura informações de saúde na rede (Cetic.br, 2024). Para algumas pessoas, essa busca aumenta a preocupação em vez de ajudar, o que se chama cybercondria.
+                      </p>
+                      <p>
+                        Este estudo investiga a relação entre a cybercondria, a ansiedade, a confiança em si e a forma como tomamos decisões.
+                      </p>
                     </div>
                   </div>
 
                   <div>
-                    <p className="font-black text-slate-900 uppercase text-[11px] tracking-wider mb-2">
-                      Como funciona · 6 etapas
+                    <p className="font-black text-slate-900 uppercase text-[11px] tracking-wider">
+                      Como funciona
+                    </p>
+                    <p className="text-[11px] text-slate-500 mb-2.5">
+                      Seis etapas. Dá para salvar e sair quando quiser.
                     </p>
                     <div className={`grid gap-2.5 ${device === "mobile" ? "grid-cols-2" : "grid-cols-3"}`}>
                       {WORKFLOW_TILES.map((t) => (
-                        <div key={t.num} className="bg-white rounded-xl border border-slate-200 p-3">
-                          <span className="inline-flex w-5 h-5 rounded-full bg-blue-50 text-blue-700 font-bold items-center justify-center text-[10px]">
-                            {t.num}
-                          </span>
-                          <p className="font-bold text-slate-900 mt-1.5">{t.name}</p>
+                        <div key={t.num} className="bg-white rounded-xl border border-slate-200 p-3 space-y-1">
+                          <div>{t.icon}</div>
+                          <p className="font-bold text-slate-900">
+                            <span className="text-blue-600 mr-1">{t.num}</span>
+                            {t.name}
+                          </p>
                           <p className="text-[10px] text-slate-500">{t.meta}</p>
                         </div>
                       ))}
                     </div>
+
+                    {/* EXEMPLO · Etapa 4 de 6 (CSS-33) */}
+                    <div className="mt-3 bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+                        <span>
+                          <strong className="text-slate-900 uppercase">EXEMPLO</strong> · Etapa 4 de 6 (CSS-33)
+                        </span>
+                        <span>Assim aparece uma pergunta da escala (apenas demonstração)</span>
+                      </div>
+                      <p className="font-bold text-slate-900 text-xs">
+                        Pesquiso os mesmos sintomas na Internet mais de uma vez.
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-center">
+                        {[
+                          { v: 0, l: "Nunca" },
+                          { v: 1, l: "Raramente" },
+                          { v: 2, l: "Às vezes" },
+                          { v: 3, l: "Frequentemente" },
+                          { v: 4, l: "Sempre" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.v}
+                            type="button"
+                            onClick={() => setSampleLikert(opt.v)}
+                            className={`px-2 py-2 rounded-lg border transition-colors ${
+                              sampleLikert === opt.v
+                                ? "bg-[#0070FF] text-white border-[#0070FF]"
+                                : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100"
+                            }`}
+                          >
+                            <div className="font-bold">{opt.v}</div>
+                            <div className="text-[10px] opacity-90">{opt.l}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <p className="font-black text-slate-900 uppercase text-[11px] tracking-wider">
-                      Antes de começar
+                  {/* ANTES DE COMECAR (2 colunas estilo IBRO) */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1 items-start">
+                    <div className="md:col-span-4">
+                      <p className="font-black text-slate-900 uppercase text-[11px] tracking-wider">
+                        Antes de começar
+                      </p>
+                    </div>
+                    <div className="md:col-span-8 divide-y divide-slate-200 border-t border-b border-slate-200 bg-white rounded-xl px-4">
+                      {FAQ_ITEMS.map((item, idx) => {
+                        const isOpen = openFaq === idx;
+                        return (
+                          <div key={item.q}>
+                            <button
+                              type="button"
+                              onClick={() => setOpenFaq(isOpen ? null : idx)}
+                              className="w-full py-2.5 flex items-center justify-between text-left font-bold text-slate-800 hover:text-blue-700"
+                            >
+                              <span>{item.q}</span>
+                              <span className="text-slate-400 font-normal text-sm">{isOpen ? "−" : "+"}</span>
+                            </button>
+                            {isOpen && (
+                              <div className="pb-3 text-[11px] text-slate-600 leading-relaxed space-y-1.5">
+                                {item.paragraphs.map((p, pi) => (
+                                  <p key={pi}>{p}</p>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Caixa final de CTA */}
+                  <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <p className="font-bold text-slate-800">
+                      A participação é voluntária e você pode parar a qualquer momento.
                     </p>
-                    {FAQ_ITEMS.map((item, idx) => {
-                      const isOpen = openFaq === idx;
-                      return (
-                        <div key={item.q} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => setOpenFaq(isOpen ? null : idx)}
-                            className="w-full px-4 py-2.5 flex items-center justify-between text-left font-bold text-slate-800 hover:bg-slate-50"
-                          >
-                            <span>{item.q}</span>
-                            <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                          </button>
-                          {isOpen && (
-                            <div className="px-4 pb-3 text-[11px] text-slate-600 leading-relaxed border-t border-slate-100 pt-2">
-                              {item.a}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    <div className="flex flex-col sm:flex-row items-center gap-2 shrink-0">
+                      <span className="px-4 py-2 rounded-full bg-[#0070FF] text-white font-bold">
+                        Participar da pesquisa
+                      </span>
+                      <span className="px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                        Ver as etapas
+                      </span>
+                    </div>
                   </div>
 
                   <div className="bg-[#0B1F3A] text-slate-300 rounded-xl px-4 py-3 text-[11px] flex flex-wrap justify-between gap-2">
-                    <span>Aprovada pelo CEP FFCLRP/USP · CAAE nº 02213126.2.0000.5407 · Parecer nº 8.941.642</span>
+                    <span>Aprovada pelo CEP FFCLRP-USP. CAAE 02213126.2.0000.5407, parecer 8.941.642.</span>
                     <span>Contato: cybercondria.usp@gmail.com</span>
                   </div>
                 </div>
