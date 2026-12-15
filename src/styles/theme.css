@@ -179,3 +179,68 @@
     line-height: 1.5;
   }
 }
+
+/* Compactacao responsiva exclusiva para celular no painel Test1AdmUSP */
+@media (max-width: 767px) {
+  .admin-mobile-compact .space-y-7 > :not(:last-child),
+  .admin-mobile-compact .space-y-6 > :not(:last-child) {
+    margin-bottom: 0.65rem;
+  }
+  .admin-mobile-compact .space-y-5 > :not(:last-child) {
+    margin-bottom: 0.55rem;
+  }
+  .admin-mobile-compact .space-y-4 > :not(:last-child) {
+    margin-bottom: 0.45rem;
+  }
+  .admin-mobile-compact .gap-6,
+  .admin-mobile-compact .gap-5 {
+    gap: 0.6rem;
+  }
+  .admin-mobile-compact .gap-4 {
+    gap: 0.5rem;
+  }
+  .admin-mobile-compact .p-8,
+  .admin-mobile-compact .p-7,
+  .admin-mobile-compact .p-6 {
+    padding: 0.8rem;
+  }
+  .admin-mobile-compact .p-5 {
+    padding: 0.68rem;
+  }
+  .admin-mobile-compact .p-4 {
+    padding: 0.58rem;
+  }
+  .admin-mobile-compact .rounded-2xl {
+    border-radius: 0.95rem;
+  }
+  .admin-mobile-compact .text-3xl {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+  .admin-mobile-compact .text-2xl {
+    font-size: 1.08rem;
+    line-height: 1.25;
+  }
+  .admin-mobile-compact .text-xl {
+    font-size: 0.96rem;
+    line-height: 1.25;
+  }
+  .admin-mobile-compact .text-lg {
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+  .admin-mobile-compact h2 {
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+  .admin-mobile-compact h3 {
+    font-size: 0.875rem;
+    line-height: 1.28;
+  }
+  .admin-mobile-compact .recharts-responsive-container {
+    max-height: 145px !important;
+  }
+  .admin-mobile-compact .chart-scatter-mobile .recharts-responsive-container {
+    max-height: 195px !important;
+  }
+}
