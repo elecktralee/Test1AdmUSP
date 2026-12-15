@@ -34,11 +34,13 @@ const STANDARD_CSV_FORMAT = {
 export default function QualityExportPage() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<ParticipantQualityRow[]>([]);
+  const [allTrials, setAllTrials] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [onlyEligible, setOnlyEligible] = useState(false);
   const [excludeTechnical, setExcludeTechnical] = useState(true);
   const [filterMode, setFilterMode] = useState<"all" | "eligible" | "flagged" | "incomplete">("all");
+  const [channelFilter, setChannelFilter] = useState<string>("__all__");
   const [exportingTrials, setExportingTrials] = useState(false);
   const [lastExportAt, setLastExportAt] = useState<string>(() => localStorage.getItem(LAST_EXPORT_KEY) || "");
 
@@ -46,15 +48,17 @@ export default function QualityExportPage() {
     setLoading(true);
     setError("");
     try {
-      const [parts, socio, css33, gad7, gse, igtSum] = await Promise.all([
+      const [parts, socio, css33, gad7, gse, igtSum, trials] = await Promise.all([
         adminApi.participants(),
         adminApi.sociodemographic(),
         adminApi.css33(),
         adminApi.gad7(),
         adminApi.gse(),
         adminApi.igtSummary(),
+        adminApi.igtTrials(),
       ]);
       setRows(buildUnifiedQualityRows(parts, socio, css33, gad7, gse, igtSum));
+      setAllTrials(trials || []);
     } catch (e: any) {
       setError(e?.message || "Erro ao carregar dados de conferência.");
     } finally {
@@ -72,37 +76,256 @@ export default function QualityExportPage() {
     setLastExportAt(label);
   };
 
-  const funnel = useMemo(() => {
-    const total = rows.length || 1;
-    const steps = [
-      { label: "1. Acessaram / Iniciaram", count: rows.length },
-      { label: "2. Aceitaram TCLE", count: rows.filter((r) => r.flag_tcle).length },
-      { label: "3. Perfil Sociodemográfico", count: rows.filter((r) => Boolean(r.socio)).length },
-      { label: "4. CSS-33", count: rows.filter((r) => Boolean(r.css33)).length },
-      { label: "5. GAD-7", count: rows.filter((r) => Boolean(r.gad7)).length },
-      { label: "6. GSE", count: rows.filter((r) => Boolean(r.gse)).length },
-      { label: "7. IGT (100 jogadas)", count: rows.filter((r) => r.flag_igt_100).length },
-      { label: "Elegíveis 18–25 completas", count: rows.filter((r) => r.flag_elegivel_analise).length },
-    ];
-    return steps.map((s) => ({
-      ...s,
-      pct: rows.length > 0 ? Math.round((s.count / total) * 100) : 0,
-    }));
+  const isMobileRow = (r: ParticipantQualityRow) =>
+    /Mobile|Android|iPhone|iPad/i.test(String(r.participant?.user_agent || ""));
+
+  const getSrc = (r: ParticipantQualityRow) => {
+    const raw = String(r.participant?.src || "").trim().toLowerCase();
+    return raw || "direto";
+  };
+
+  const getStopStage = (r: ParticipantQualityRow): string | null => {
+    if (r.participant?.status === "completed" || r.flag_igt_100) return null;
+    if (!r.flag_tcle) return "Antes do TCLE";
+    if (!r.socio) return "Após TCLE (Perfil)";
+    if (!r.css33) return "Após Perfil (CSS-33)";
+    if (!r.gad7) return "Após CSS-33 (GAD-7)";
+    if (!r.gse) return "Após GAD-7 (GSE)";
+    return "Durante IGT";
+  };
+
+  const availableChannels = useMemo(() => {
+    const counts = new Map<string, number>();
+    rows.forEach((r) => {
+      const ch = getSrc(r);
+      counts.set(ch, (counts.get(ch) || 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .map(([src, count]) => ({ src, count }))
+      .sort((a, b) => b.count - a.count);
   }, [rows]);
 
+  const filteredRows = useMemo(
+    () => (channelFilter === "__all__" ? rows : rows.filter((r) => getSrc(r) === channelFilter)),
+    [rows, channelFilter]
+  );
+
+  const filteredTrials = useMemo(() => {
+    if (channelFilter === "__all__") return allTrials;
+    const pids = new Set(filteredRows.map((r) => r.participant_id));
+    return allTrials.filter((t) => pids.has(String(t?.participant_id || "")));
+  }, [allTrials, filteredRows, channelFilter]);
+
+  const medianNum = (arr: number[]): number | null => {
+    if (arr.length === 0) return null;
+    const s = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 !== 0 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  };
+
+  const fmtSec = (sec: number | null) => {
+    if (sec === null || !Number.isFinite(sec) || sec < 0) return "-";
+    if (sec < 60) return `${Math.round(sec)}s`;
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return `${m}m ${s}s`;
+  };
+
+  const channelBreakdown = useMemo(() => {
+    const groups = new Map<string, ParticipantQualityRow[]>();
+    rows.forEach((r) => {
+      const ch = getSrc(r);
+      const list = groups.get(ch) || [];
+      list.push(r);
+      groups.set(ch, list);
+    });
+    return Array.from(groups.entries())
+      .map(([src, list]) => {
+        const entradas = list.length;
+        const tcle = list.filter((r) => r.flag_tcle).length;
+        const socio = list.filter((r) => Boolean(r.socio)).length;
+        const css33 = list.filter((r) => Boolean(r.css33)).length;
+        const gad7 = list.filter((r) => Boolean(r.gad7)).length;
+        const gse = list.filter((r) => Boolean(r.gse)).length;
+        const concluidos = list.filter((r) => r.participant?.status === "completed").length;
+        const compartilharam = list.filter(
+          (r) => Boolean(r.participant?.shared_link || r.participant?.shared_image)
+        ).length;
+        const sharedLink = list.filter((r) => Boolean(r.participant?.shared_link)).length;
+        const sharedImage = list.filter((r) => Boolean(r.participant?.shared_image)).length;
+        const durs = list
+          .map((r) => Number(r.participant?.duration_minutes))
+          .filter((d) => Number.isFinite(d) && d > 0);
+        const stopCounts: Record<string, number> = {};
+        list.forEach((r) => {
+          const st = getStopStage(r);
+          if (st) stopCounts[st] = (stopCounts[st] || 0) + 1;
+        });
+        const topStopEntry = Object.entries(stopCounts).sort((a, b) => b[1] - a[1])[0];
+        return {
+          src,
+          entradas,
+          tcle,
+          socio,
+          css33,
+          gad7,
+          gse,
+          concluidos,
+          taxa: entradas > 0 ? Math.round((concluidos / entradas) * 1000) / 10 : 0,
+          compartilharam,
+          sharedLink,
+          sharedImage,
+          medMin: medianNum(durs),
+          topStop: topStopEntry ? `${topStopEntry[0]} (${topStopEntry[1]})` : "Sem perdas",
+        };
+      })
+      .sort((a, b) => b.entradas - a.entradas);
+  }, [rows]);
+
+  const funnel = useMemo(() => {
+    const total = filteredRows.length || 1;
+    const steps = [
+      { label: "1. Acessaram / Iniciaram", list: filteredRows },
+      { label: "2. Aceitaram TCLE", list: filteredRows.filter((r) => r.flag_tcle) },
+      { label: "3. Perfil Sociodemográfico", list: filteredRows.filter((r) => Boolean(r.socio)) },
+      { label: "4. CSS-33", list: filteredRows.filter((r) => Boolean(r.css33)) },
+      { label: "5. GAD-7", list: filteredRows.filter((r) => Boolean(r.gad7)) },
+      { label: "6. GSE", list: filteredRows.filter((r) => Boolean(r.gse)) },
+      { label: "7. IGT (100 jogadas)", list: filteredRows.filter((r) => r.flag_igt_100) },
+      { label: "Elegíveis 18–25 completas", list: filteredRows.filter((r) => r.flag_elegivel_analise) },
+    ];
+    return steps.map((s, idx) => {
+      const count = s.list.length;
+      const prevCount = idx > 0 ? steps[idx - 1].list.length : count;
+      const drop = idx > 0 && idx < 7 ? prevCount - count : 0;
+      const dropPct = idx > 0 && idx < 7 && prevCount > 0 ? Math.round((drop / prevCount) * 100) : 0;
+      const mobileCount = s.list.filter(isMobileRow).length;
+      const pcCount = count - mobileCount;
+      return {
+        label: s.label,
+        count,
+        pct: filteredRows.length > 0 ? Math.round((count / total) * 100) : 0,
+        drop,
+        dropPct,
+        pcCount,
+        mobileCount,
+      };
+    });
+  }, [filteredRows]);
+
+  const stageTimesAndDropout = useMemo(() => {
+    const parseTs = (v: any) => {
+      if (!v) return null;
+      const t = new Date(v).getTime();
+      return Number.isFinite(t) ? t : null;
+    };
+    const stagePairs: { label: string; getA: (r: ParticipantQualityRow) => number | null; getB: (r: ParticipantQualityRow) => number | null }[] = [
+      { label: "Capa → TCLE", getA: (r) => parseTs(r.participant?.session_start), getB: (r) => parseTs(r.participant?.consent_at) },
+      { label: "TCLE → Perfil", getA: (r) => parseTs(r.participant?.consent_at), getB: (r) => parseTs(r.socio?.created_at || r.socio?.completed_at) },
+      { label: "Perfil → CSS-33", getA: (r) => parseTs(r.socio?.created_at || r.socio?.completed_at), getB: (r) => parseTs(r.css33?.created_at || r.css33?.completed_at) },
+      { label: "CSS-33 → GAD-7", getA: (r) => parseTs(r.css33?.created_at || r.css33?.completed_at), getB: (r) => parseTs(r.gad7?.created_at || r.gad7?.completed_at) },
+      { label: "GAD-7 → GSE", getA: (r) => parseTs(r.gad7?.created_at || r.gad7?.completed_at), getB: (r) => parseTs(r.gse?.created_at || r.gse?.completed_at) },
+      { label: "GSE → Fim do IGT", getA: (r) => parseTs(r.gse?.created_at || r.gse?.completed_at), getB: (r) => parseTs(r.igtSum?.created_at || r.igtSum?.completed_at) },
+    ];
+
+    const stageMedians = stagePairs.map((sp) => {
+      const allSec: number[] = [];
+      const pcSec: number[] = [];
+      const mobSec: number[] = [];
+      for (const r of filteredRows) {
+        const a = sp.getA(r);
+        const b = sp.getB(r);
+        if (a !== null && b !== null && b >= a) {
+          const sec = (b - a) / 1000;
+          if (sec <= 7200) {
+            allSec.push(sec);
+            if (isMobileRow(r)) mobSec.push(sec);
+            else pcSec.push(sec);
+          }
+        }
+      }
+      return {
+        label: sp.label,
+        n: allSec.length,
+        medAll: fmtSec(medianNum(allSec)),
+        medPc: fmtSec(medianNum(pcSec)),
+        medMob: fmtSec(medianNum(mobSec)),
+      };
+    });
+
+    const maxTrialByPid = new Map<string, number>();
+    for (const t of filteredTrials) {
+      const pid = String(t?.participant_id || "");
+      const tn = Number(t?.trial_number || 0);
+      if (!pid || !tn) continue;
+      const cur = maxTrialByPid.get(pid) || 0;
+      if (tn > cur) maxTrialByPid.set(pid, tn);
+    }
+
+    const incompleteIgtStops = filteredRows
+      .filter((r) => !r.flag_igt_100 && (maxTrialByPid.get(r.participant_id) || 0) > 0)
+      .map((r) => {
+        const lastTrial = maxTrialByPid.get(r.participant_id) || 0;
+        return {
+          pid: r.participant_id,
+          lastTrial,
+          block: Math.ceil(lastTrial / 20),
+          device: isMobileRow(r) ? "Celular" : "PC",
+        };
+      });
+
+    const stopSummaryMap = new Map<string, number>();
+    filteredRows.forEach((r) => {
+      const st = getStopStage(r);
+      if (st) stopSummaryMap.set(st, (stopSummaryMap.get(st) || 0) + 1);
+    });
+    const stopSummary = Array.from(stopSummaryMap.entries()).map(([stage, count]) => ({ stage, count }));
+
+    return { stageMedians, incompleteIgtStops, stopSummary };
+  }, [filteredRows, filteredTrials]);
+
+  const mouseTouchSummary = useMemo(() => {
+    const mouseTrials = filteredTrials.filter((t) => String(t?.input_type || "").toLowerCase() === "mouse");
+    const touchTrials = filteredTrials.filter((t) => String(t?.input_type || "").toLowerCase() === "touch");
+    const otherTrials = filteredTrials.length - mouseTrials.length - touchTrials.length;
+
+    const rtsMouse = mouseTrials.map((t) => Number(t?.response_time_ms)).filter((n) => Number.isFinite(n) && n > 0);
+    const rtsTouch = touchTrials.map((t) => Number(t?.response_time_ms)).filter((n) => Number.isFinite(n) && n > 0);
+
+    const hoversMouse = mouseTrials.map((t) => Number(t?.hover_switches ?? 0));
+    const mouseWithHover = hoversMouse.filter((h) => h > 0).length;
+    const avgHoverMouse =
+      hoversMouse.length > 0 ? +(hoversMouse.reduce((a, b) => a + b, 0) / hoversMouse.length).toFixed(2) : null;
+    const maxHoverMouse = hoversMouse.length > 0 ? Math.max(...hoversMouse) : 0;
+
+    return {
+      total: filteredTrials.length,
+      mouseCount: mouseTrials.length,
+      touchCount: touchTrials.length,
+      otherCount: otherTrials,
+      mousePct: filteredTrials.length > 0 ? Math.round((mouseTrials.length / filteredTrials.length) * 100) : 0,
+      touchPct: filteredTrials.length > 0 ? Math.round((touchTrials.length / filteredTrials.length) * 100) : 0,
+      medRtMouse: medianNum(rtsMouse),
+      medRtTouch: medianNum(rtsTouch),
+      mouseWithHover,
+      avgHoverMouse,
+      maxHoverMouse,
+    };
+  }, [filteredTrials]);
+
   const exportTargetRows = useMemo(
-    () => (onlyEligible ? rows.filter((r) => r.flag_elegivel_analise) : rows),
-    [rows, onlyEligible]
+    () => (onlyEligible ? filteredRows.filter((r) => r.flag_elegivel_analise) : filteredRows),
+    [filteredRows, onlyEligible]
   );
 
   const visibleTableRows = useMemo(() => {
-    return rows.filter((r) => {
+    return filteredRows.filter((r) => {
       if (filterMode === "eligible") return r.flag_elegivel_analise;
       if (filterMode === "flagged") return r.flag_26_plus || r.flag_longstring_alerta || r.flag_tempo_atipico;
       if (filterMode === "incomplete") return !r.flag_igt_100 || !r.flag_escalas_completas;
       return true;
     });
-  }, [rows, filterMode]);
+  }, [filteredRows, filterMode]);
 
   const handleExportWide = () => {
     const date = new Date().toISOString().slice(0, 10);
@@ -186,16 +409,110 @@ export default function QualityExportPage() {
 
         {error && <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 text-sm">{error}</div>}
 
+        {/* Origem por Canal / Anúncio (?src=) */}
+        <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-slate-800 text-sm">Origem por Canal e Anúncio (?src=)</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Clique em um canal para filtrar o funil, onde parou e tempos por etapa abaixo.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setChannelFilter("__all__")}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  channelFilter === "__all__"
+                    ? "bg-sky-600 text-white border-sky-600"
+                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                Todos ({rows.length})
+              </button>
+              {availableChannels.map((c) => (
+                <button
+                  key={c.src}
+                  type="button"
+                  onClick={() => setChannelFilter(c.src)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors font-mono ${
+                    channelFilter === c.src
+                      ? "bg-sky-600 text-white border-sky-600"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  {c.src} ({c.count})
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th className="text-left py-2 px-2.5 font-bold">Canal</th>
+                  <th className="text-right py-2 px-2 font-bold">Entradas</th>
+                  <th className="text-right py-2 px-2 font-bold">TCLE</th>
+                  <th className="text-right py-2 px-2 font-bold">Perfil</th>
+                  <th className="text-right py-2 px-2 font-bold">Escalas</th>
+                  <th className="text-right py-2 px-2 font-bold">Conclusões</th>
+                  <th className="text-right py-2 px-2 font-bold">Compart. (L/I)</th>
+                  <th className="text-left py-2 px-2.5 font-bold">Onde mais parou</th>
+                  <th className="text-right py-2 px-2 font-bold">Mediana total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {channelBreakdown.map((ch) => (
+                  <tr
+                    key={ch.src}
+                    onClick={() => setChannelFilter(ch.src === channelFilter ? "__all__" : ch.src)}
+                    className={`cursor-pointer transition-colors ${
+                      channelFilter === ch.src ? "bg-sky-50/80" : "hover:bg-slate-50"
+                    }`}
+                  >
+                    <td className="py-2 px-2.5 font-mono font-bold text-slate-800">{ch.src}</td>
+                    <td className="py-2 px-2 text-right font-bold text-slate-800">{ch.entradas}</td>
+                    <td className="py-2 px-2 text-right text-slate-600">{ch.tcle}</td>
+                    <td className="py-2 px-2 text-right text-slate-600">{ch.socio}</td>
+                    <td className="py-2 px-2 text-right text-slate-600">{ch.gse}</td>
+                    <td className="py-2 px-2 text-right font-bold text-emerald-700">
+                      {ch.concluidos} ({ch.taxa}%)
+                    </td>
+                    <td className="py-2 px-2 text-right text-slate-600">
+                      {ch.compartilharam} ({ch.sharedLink}/{ch.sharedImage})
+                    </td>
+                    <td className="py-2 px-2.5 text-slate-600">{ch.topStop}</td>
+                    <td className="py-2 px-2 text-right text-slate-600">
+                      {ch.medMin !== null ? `${ch.medMin.toFixed(1)} min` : "-"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         {/* Funil + Export presets */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Funil */}
           <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-            <h3 className="font-bold text-slate-800 text-sm">Funil da Coleta</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-slate-800 text-sm">Funil da Coleta (PC vs. Celular e Perda por Etapa)</h3>
+            </div>
             <div className="space-y-2.5">
               {funnel.map((st) => (
                 <div key={st.label} className="space-y-1">
-                  <div className="flex justify-between text-xs">
+                  <div className="flex justify-between items-center text-xs gap-2 flex-wrap">
                     <span className="font-medium text-slate-700">{st.label}</span>
+                    <span className="text-[11px] text-slate-500">
+                      PC: <strong>{st.pcCount}</strong> · Cel: <strong>{st.mobileCount}</strong>
+                      {st.drop > 0 && (
+                        <span className="ml-1.5 text-rose-600 font-semibold">
+                          (−{st.drop} / −{st.dropPct}%)
+                        </span>
+                      )}
+                    </span>
                     <span className="font-bold text-slate-800">
                       {st.count} ({st.pct}%)
                     </span>
@@ -237,7 +554,7 @@ export default function QualityExportPage() {
                   onChange={(e) => setOnlyEligible(e.target.checked)}
                   className="rounded border-slate-300 text-indigo-600"
                 />
-                Exportar apenas elegíveis 18–25 completas ({rows.filter((r) => r.flag_elegivel_analise).length} de {rows.length})
+                Exportar apenas elegíveis 18–25 completas ({filteredRows.filter((r) => r.flag_elegivel_analise).length} de {filteredRows.length})
               </label>
             </div>
 
@@ -297,6 +614,145 @@ export default function QualityExportPage() {
                 <PackageCheck className="w-4 h-4" />
                 Abrir Exportar & Serviços (.zip por software)
               </button>
+            </div>
+          </section>
+        </div>
+
+        {/* Tempo por etapa, Abandono no IGT + Mouse/Toques Mastigado */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Tempo por etapa e Parada no IGT */}
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div>
+              <h3 className="font-bold text-slate-800 text-sm">Tempo Mediano por Etapa &amp; Abandono no IGT</h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Ajuda a identificar etapas cansativas e em qual jogada (1 a 100) o participante desistiu.
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="text-left py-2 px-2 font-bold">Transição de Etapa</th>
+                    <th className="text-right py-2 px-2 font-bold">Mediana Geral</th>
+                    <th className="text-right py-2 px-2 font-bold">PC</th>
+                    <th className="text-right py-2 px-2 font-bold">Celular</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {stageTimesAndDropout.stageMedians.map((sm) => (
+                    <tr key={sm.label}>
+                      <td className="py-2 px-2 font-medium text-slate-700">
+                        {sm.label} <span className="text-[10px] text-slate-400">(n={sm.n})</span>
+                      </td>
+                      <td className="py-2 px-2 text-right font-bold text-slate-800">{sm.medAll}</td>
+                      <td className="py-2 px-2 text-right text-slate-600">{sm.medPc}</td>
+                      <td className="py-2 px-2 text-right text-slate-600">{sm.medMob}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+              <p className="font-bold text-slate-700">Onde pararam os incompletos ({stageTimesAndDropout.stopSummary.reduce((a, b) => a + b.count, 0)})</p>
+              {stageTimesAndDropout.stopSummary.length === 0 ? (
+                <p className="text-slate-500">Todos concluíram todas as etapas neste recorte.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {stageTimesAndDropout.stopSummary.map((st) => (
+                    <span
+                      key={st.stage}
+                      className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold"
+                    >
+                      {st.stage}: {st.count}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <p className="font-bold text-slate-700 pt-1">
+                Ponto de parada em IGT incompleto ({stageTimesAndDropout.incompleteIgtStops.length})
+              </p>
+              {stageTimesAndDropout.incompleteIgtStops.length === 0 ? (
+                <p className="text-slate-500">
+                  Nenhum participante parou no meio do IGT (quem iniciou o jogo foi até a 100ª escolha).
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {stageTimesAndDropout.incompleteIgtStops.map((st) => (
+                    <span
+                      key={st.pid}
+                      className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-medium"
+                    >
+                      {st.pid.slice(0, 8)}… parou na jogada {st.lastTrial}/100 (Bloco {st.block} · {st.device})
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Mouse, Toques na Tela e Tempo de Resposta (Mastigado) */}
+          <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div>
+              <h3 className="font-bold text-slate-800 text-sm">
+                Mouse, Toques na Tela &amp; Tempo de Resposta no IGT (Mastigado)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Leitura direta das {mouseTouchSummary.total} jogadas registradas, sem precisar abrir a tabela bruta.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 space-y-0.5">
+                <p className="text-[11px] font-bold text-blue-700 uppercase">Mouse (Computador)</p>
+                <p className="text-xl font-black text-blue-900">
+                  {mouseTouchSummary.mouseCount} <span className="text-xs font-semibold">({mouseTouchSummary.mousePct}%)</span>
+                </p>
+                <p className="text-[11px] text-blue-800">
+                  TR mediano:{" "}
+                  <strong>
+                    {mouseTouchSummary.medRtMouse !== null ? `${Math.round(mouseTouchSummary.medRtMouse)} ms` : "-"}
+                  </strong>
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 space-y-0.5">
+                <p className="text-[11px] font-bold text-emerald-700 uppercase">Toque na Tela (Celular)</p>
+                <p className="text-xl font-black text-emerald-900">
+                  {mouseTouchSummary.touchCount} <span className="text-xs font-semibold">({mouseTouchSummary.touchPct}%)</span>
+                </p>
+                <p className="text-[11px] text-emerald-800">
+                  TR mediano:{" "}
+                  <strong>
+                    {mouseTouchSummary.medRtTouch !== null ? `${Math.round(mouseTouchSummary.medRtTouch)} ms` : "-"}
+                  </strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs text-slate-700">
+              <p className="font-bold text-slate-800">Hesitação com o Mouse (trocas entre baralhos antes de clicar)</p>
+              <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div className="bg-white rounded-lg border border-slate-200 p-2">
+                  <p className="text-[10px] text-slate-500">Jogadas com troca</p>
+                  <p className="font-black text-slate-900 text-sm">{mouseTouchSummary.mouseWithHover}</p>
+                </div>
+                <div className="bg-white rounded-lg border border-slate-200 p-2">
+                  <p className="text-[10px] text-slate-500">Média (mouse)</p>
+                  <p className="font-black text-slate-900 text-sm">
+                    {mouseTouchSummary.avgHoverMouse !== null ? mouseTouchSummary.avgHoverMouse : "-"}
+                  </p>
+                </div>
+                <div className="bg-white rounded-lg border border-slate-200 p-2">
+                  <p className="text-[10px] text-slate-500">Máximo em 1 jogada</p>
+                  <p className="font-black text-slate-900 text-sm">{mouseTouchSummary.maxHoverMouse}</p>
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500 pt-1 leading-relaxed">
+                Em jogadas por toque no celular (<strong>touch</strong>), não há cursor pairando antes do clique, então as trocas de foco ficam zeradas por padrão.
+              </p>
             </div>
           </section>
         </div>

@@ -43,6 +43,16 @@ interface Metrics {
     avgLinkPerCompleted: number;
     avgImagePerCompleted: number;
   };
+  channelStats?: Array<{
+    src: string;
+    entradas: number;
+    concluidos: number;
+    emProgresso: number;
+    taxaConclusao: number;
+    compartilharam: number;
+    sharedLink: number;
+    sharedImage: number;
+  }>;
 }
 interface CorrelationPoint {
   participant_id: string; age: number | null;
@@ -642,6 +652,59 @@ export default function DashboardPage() {
                   Usaram imagem e link na tela final
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Origem por Canal / Anúncio (?src=) ─────────────────────────── */}
+        {metrics.channelStats && metrics.channelStats.length > 0 && (
+          <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <div>
+                <h3 className="font-bold text-slate-800 text-sm">Origem por Canal e Anúncio (?src=)</h3>
+                <p className="text-xs text-slate-400">
+                  Entradas, conclusões e compartilhamentos sem vincular quem compartilhou a quem entrou
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/conferir")}
+                className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors"
+              >
+                Ver funil, onde parou e tempos por canal →
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th className="text-left py-2 px-3 font-bold">Canal (?src=)</th>
+                    <th className="text-right py-2 px-3 font-bold">Entradas</th>
+                    <th className="text-right py-2 px-3 font-bold">Conclusões</th>
+                    <th className="text-right py-2 px-3 font-bold">Taxa</th>
+                    <th className="text-right py-2 px-3 font-bold">Compartilharam</th>
+                    <th className="text-right py-2 px-3 font-bold">Link / Imagem</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {metrics.channelStats.map((ch) => (
+                    <tr key={ch.src} className="hover:bg-slate-50/80">
+                      <td className="py-2 px-3 font-semibold text-slate-800">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono text-[11px]">
+                          {ch.src}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 text-right font-bold text-slate-800">{ch.entradas}</td>
+                      <td className="py-2 px-3 text-right font-bold text-emerald-700">{ch.concluidos}</td>
+                      <td className="py-2 px-3 text-right text-slate-700">{ch.taxaConclusao}%</td>
+                      <td className="py-2 px-3 text-right text-slate-700">{ch.compartilharam}</td>
+                      <td className="py-2 px-3 text-right text-slate-500">
+                        {ch.sharedLink} / {ch.sharedImage}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

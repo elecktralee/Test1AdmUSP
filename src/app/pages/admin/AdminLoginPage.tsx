@@ -51,7 +51,7 @@ export default function AdminLoginPage() {
           <img
             src="/assets/favicon-admin.svg"
             alt="CyberStudy Painel"
-            className="w-16 h-16 rounded-2xl mx-auto mb-4 shadow-lg shadow-indigo-500/30 object-contain"
+            className="w-24 h-24 mx-auto mb-3 object-contain"
           />
           <h1 className="text-2xl font-bold text-white tracking-tight">CyberStudy</h1>
           <p className="text-slate-400 text-sm mt-1">Painel de Análise de Dados</p>
