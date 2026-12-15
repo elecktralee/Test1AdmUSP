@@ -48,9 +48,11 @@ export default function AdminLoginPage() {
       <div className="relative max-w-sm w-full">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
-            <span className="text-white text-xl font-black">CS</span>
-          </div>
+          <img
+            src="/assets/favicon-admin.svg"
+            alt="CyberStudy Painel"
+            className="w-16 h-16 rounded-2xl mx-auto mb-4 shadow-lg shadow-indigo-500/30 object-contain"
+          />
           <h1 className="text-2xl font-bold text-white tracking-tight">CyberStudy</h1>
           <p className="text-slate-400 text-sm mt-1">Painel de Análise de Dados</p>
         </div>
