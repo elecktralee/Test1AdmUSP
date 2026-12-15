@@ -240,6 +240,12 @@ const CONFIGS: Record<Dataset, {
       { key: "participant_id", label: "ID", render: (v) => <span className="font-mono text-xs">{String(v).slice(0, 8)}…</span> },
       { key: "trial_number", label: "Tentativa" },
       {
+        key: "session_status", label: "Sessão",
+        render: (v) => v === "partial"
+          ? <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-700">Parcial</span>
+          : <span className="px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-700">Completa</span>,
+      },
+      {
         key: "deck_chosen", label: "Baralho",
         render: (v) => {
           const colors: Record<string, string> = {
@@ -315,9 +321,9 @@ export default function TableViewPage({ dataset }: TableViewPageProps) {
   }, [dataset, config]);
 
   useEffect(() => {
-    setQuickFilter("all");
+    setQuickFilter(dataset === "igt-trials" ? "complete" : "all");
     load();
-  }, [load]);
+  }, [load, dataset]);
 
   const filteredData = useMemo(() => {
     if (dataset === "participants") {
@@ -328,6 +334,10 @@ export default function TableViewPage({ dataset }: TableViewPageProps) {
     if (dataset === "sociodemografico") {
       if (quickFilter === "target_18_25") return data.filter((r) => !r.fora_faixa_alvo && Number(r.age) >= 18 && Number(r.age) <= 25);
       if (quickFilter === "age_26_plus") return data.filter((r) => Boolean(r.fora_faixa_alvo) || Number(r.age) > 25);
+    }
+    if (dataset === "igt-trials") {
+      if (quickFilter === "complete") return data.filter((r) => (r.session_status ?? "complete") === "complete");
+      if (quickFilter === "partial") return data.filter((r) => r.session_status === "partial");
     }
     return data;
   }, [data, dataset, quickFilter]);
@@ -425,7 +435,7 @@ export default function TableViewPage({ dataset }: TableViewPageProps) {
           </div>
         </div>
 
-        {(dataset === "participants" || dataset === "sociodemografico") && (
+        {(dataset === "participants" || dataset === "sociodemografico" || dataset === "igt-trials") && (
           <div className="flex flex-wrap gap-2">
             {dataset === "participants" &&
               [
@@ -452,6 +462,25 @@ export default function TableViewPage({ dataset }: TableViewPageProps) {
                 { id: "all", label: `Todos (${data.length})` },
                 { id: "target_18_25", label: "Faixa principal (18-25)" },
                 { id: "age_26_plus", label: "Coorte extra (26+)" },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setQuickFilter(pill.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                    quickFilter === pill.id
+                      ? "bg-indigo-600 border-indigo-600 text-white"
+                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            {dataset === "igt-trials" &&
+              [
+                { id: "complete", label: `Completas (${data.filter((r) => (r.session_status ?? "complete") === "complete").length})` },
+                { id: "partial", label: `Parciais (${data.filter((r) => r.session_status === "partial").length})` },
+                { id: "all", label: `Todos (${data.length})` },
               ].map((pill) => (
                 <button
                   key={pill.id}

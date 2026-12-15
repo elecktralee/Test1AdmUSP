@@ -384,6 +384,7 @@ export function buildTrialsExport(
   const flagMap = new Map(rows.map((r) => [r.participant_id, r.flag_elegivel_analise]));
   const filtered = (allTrials || [])
     .filter((t: any) => allowedIds.has(t.participant_id))
+    .filter((t: any) => (t.session_status ?? "complete") === "complete")
     .sort((a: any, b: any) =>
       a.participant_id === b.participant_id
         ? Number(a.trial_number) - Number(b.trial_number)
@@ -431,6 +432,58 @@ export function buildTrialsExport(
     ];
   });
 
+  return { headers, rows: csvRows };
+}
+
+// Sessões parciais (interrompidas): arquivo separado, só para funil/abandono.
+// Não usar nas análises principais (ρDCCA, modelos de desempenho).
+export function buildIncompleteTrialsExport(allTrials: any[]) {
+  const headers = [
+    "participant_id",
+    "session_status",
+    "block",
+    "trial_in_block",
+    "trial_number",
+    "deck_chosen",
+    "deck_position",
+    "gain",
+    "loss",
+    "net_gain",
+    "running_total",
+    "response_time_ms",
+    "advantageous",
+    "hover_switches",
+    "selection_switches",
+    "input_type",
+  ];
+  const filtered = (allTrials || [])
+    .filter((t: any) => t.session_status === "partial")
+    .sort((a: any, b: any) =>
+      a.participant_id === b.participant_id
+        ? Number(a.trial_number) - Number(b.trial_number)
+        : String(a.participant_id).localeCompare(String(b.participant_id))
+    );
+  const csvRows = filtered.map((t: any) => {
+    const tn = Number(t.trial_number);
+    return [
+      t.participant_id,
+      "partial",
+      Math.ceil(tn / 20),
+      ((tn - 1) % 20) + 1,
+      tn,
+      t.deck_chosen,
+      t.deck_position,
+      t.gain,
+      t.loss,
+      t.net_gain,
+      t.running_total,
+      t.response_time_ms,
+      t.advantageous ? 1 : 0,
+      t.hover_switches ?? 0,
+      t.selection_switches ?? 0,
+      t.input_type || "unknown",
+    ];
+  });
   return { headers, rows: csvRows };
 }
 

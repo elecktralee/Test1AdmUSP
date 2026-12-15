@@ -380,6 +380,15 @@ export const CODEBOOK_ENTRIES: CodebookEntry[] = [
     howToUse: "TR costuma ser assimétrico: usar mediana, transformação ou GLMM (Gamma/Inversa Gaussiana), controlando input_type/dispositivo. selection_switches funciona no mouse e no toque; hover_switches só no mouse.",
     caution: "No toque, hover_switches tende a zero por desenho (não é ausência de hesitação); para comparar hesitação entre PC e celular, usar selection_switches.",
   },
+  {
+    variable: "session_status",
+    label: "Status da sessão do IGT (completa × parcial)",
+    dataset: "IGT (Tentativas)",
+    typeRange: "complete | partial",
+    purpose: "Separar sessões concluídas (100 tentativas) das interrompidas, que servem apenas para análise de abandono/funil.",
+    howToUse: "Nas análises principais, filtrar session_status = 'complete'. Parciais ficam fora do rhoDCCA e dos modelos de desempenho.",
+    caution: "Linhas antigas sem o campo equivalem a 'complete' (gravadas antes do recurso de progresso parcial).",
+  },
 
   // Compartilhamento
   {

@@ -8,6 +8,7 @@ import {
   buildWideExport,
   buildItemsExport,
   buildTrialsExport,
+  buildIncompleteTrialsExport,
   buildContactsExport,
   buildDCCAResultsExport,
   buildCodebookCSVText,
@@ -226,6 +227,24 @@ export default function ExportCenterPage() {
       markExportNow();
     } catch (e: any) {
       alert("Erro ao exportar tentativas IGT: " + (e?.message || "desconhecido"));
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleSingleIncompleteTrials = async () => {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    setBusyKey("single_trials_incomplete");
+    try {
+      const allTrials = await adminApi.igtTrials();
+      const trials = buildIncompleteTrialsExport(allTrials);
+      triggerTextDownload(
+        `igt_tentativas_incompletas_${dateStr}.csv`,
+        formatDelimitedString(trials.headers, trials.rows, customFormat)
+      );
+      markExportNow();
+    } catch (e: any) {
+      alert("Erro ao exportar tentativas incompletas: " + (e?.message || "desconhecido"));
     } finally {
       setBusyKey(null);
     }
@@ -507,7 +526,7 @@ export default function ExportCenterPage() {
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
             <button
               type="button"
               disabled={loading || targetRows.length === 0}
@@ -534,6 +553,16 @@ export default function ExportCenterPage() {
             >
               <span>{busyKey === "single_trials" ? "Baixando..." : "igt_tentativas"}</span>
               <Code2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={loading || Boolean(busyKey)}
+              onClick={handleSingleIncompleteTrials}
+              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold transition-colors"
+              title="Sessões parciais (interrompidas) — usar só para funil/abandono, fora da análise principal"
+            >
+              <span>{busyKey === "single_trials_incomplete" ? "Baixando..." : "igt_incompletas"}</span>
+              <Download className="w-4 h-4" />
             </button>
             <button
               type="button"
