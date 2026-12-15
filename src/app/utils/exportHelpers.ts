@@ -405,6 +405,7 @@ export function buildTrialsExport(
     "response_time_ms",
     "advantageous",
     "hover_switches",
+    "selection_switches",
     "input_type",
   ];
 
@@ -425,6 +426,7 @@ export function buildTrialsExport(
       t.response_time_ms,
       t.advantageous ? 1 : 0,
       t.hover_switches ?? 0,
+      t.selection_switches ?? 0,
       t.input_type || "unknown",
     ];
   });

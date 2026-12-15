@@ -372,13 +372,13 @@ export const CODEBOOK_ENTRIES: CodebookEntry[] = [
     caution: "Nunca usar rhoDCCA transversal entre participantes; usar apenas na série longa de cada indivíduo.",
   },
   {
-    variable: "response_time_ms / hover_switches / input_type",
-    label: "Latência (TR), hesitação e entrada no IGT",
+    variable: "response_time_ms / hover_switches / selection_switches / input_type",
+    label: "Latência (TR), hesitação (hover) e trocas de seleção no IGT",
     dataset: "IGT (Tentativas)",
-    typeRange: "ms (>=0) | inteiro | mouse/touch/keyboard",
-    purpose: "Medir tempo de decisão e trocas de foco antes do clique.",
-    howToUse: "TR costuma ser assimétrico: usar mediana, transformação ou GLMM (Gamma/Inversa Gaussiana), controlando input_type/dispositivo.",
-    caution: "No toque em celular, hover_switches naturalmente tende a zero (não interpretar como ausência de hesitação em mobile).",
+    typeRange: "ms (>=0) | inteiro | inteiro | mouse/touch/keyboard",
+    purpose: "Medir tempo de decisão, trocas de foco (hover, só no mouse) e quantas vezes a pessoa trocou de baralho antes de coletar.",
+    howToUse: "TR costuma ser assimétrico: usar mediana, transformação ou GLMM (Gamma/Inversa Gaussiana), controlando input_type/dispositivo. selection_switches funciona no mouse e no toque; hover_switches só no mouse.",
+    caution: "No toque, hover_switches tende a zero por desenho (não é ausência de hesitação); para comparar hesitação entre PC e celular, usar selection_switches.",
   },
 
   // Compartilhamento

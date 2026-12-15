@@ -231,7 +231,7 @@ const CONFIGS: Record<Dataset, {
         },
         {
           title: "Tempo de Resposta (TR) e Entrada",
-          body: "response_time_ms costuma ter cauda longa (use mediana ou GLMM Gamma/Inversa Gaussiana). Note que hover_switches vale apenas para mouse; em input_type = touch (celular) tende a zero por desenho.",
+          body: "response_time_ms costuma ter cauda longa (use mediana ou GLMM Gamma/Inversa Gaussiana). Duas métricas de troca: hover_switches conta trocas de mouse sobre as cartas (só existe no PC; em input_type = touch fica 0 por desenho); selection_switches conta quantas vezes a pessoa trocou de baralho antes de coletar, e vale tanto no mouse quanto no toque.",
         },
       ],
     },
@@ -257,6 +257,7 @@ const CONFIGS: Record<Dataset, {
       { key: "net_gain", label: "Líquido", render: (v) => <span className={Number(v) >= 0 ? "text-green-600 font-medium" : "text-red-500 font-medium"}>{Number(v) >= 0 ? "+" : ""}R${v}</span> },
       { key: "running_total", label: "Saldo", render: (v) => <span className={Number(v) >= 2000 ? "text-green-600" : "text-red-500"}>R${v}</span> },
       { key: "response_time_ms", label: "TR (ms)" },
+      { key: "selection_switches", label: "Trocas de Seleção", render: (v) => <span className="font-mono text-xs">{v ?? 0}</span> },
       { key: "advantageous", label: "Categoria", render: (v) => v ? <span className="text-emerald-600 text-xs font-medium">Vantajoso</span> : <span className="text-red-500 text-xs font-medium">Desvantajoso</span> },
       { key: "input_type", label: "Entrada" },
     ],
