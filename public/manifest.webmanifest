@@ -1,0 +1,17 @@
+{
+  "name": "CyberStudy USP Admin",
+  "short_name": "CyberStudy",
+  "description": "Painel de pesquisa Cybercondria e Tomada de Decisao (FFCLRP-USP)",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/assets/favicon-admin.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
