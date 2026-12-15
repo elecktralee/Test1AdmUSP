@@ -119,16 +119,22 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     : NAV_ITEMS.find((i) => i.path === location.pathname)?.label || "Painel de Pesquisa";
 
   const Sidebar = () => (
-    <aside className="w-68 bg-slate-900 text-white flex flex-col min-h-screen border-r border-slate-800">
-      {/* Brand */}
-      <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-            CS
-          </div>
-          <div>
-            <p className="font-semibold text-sm leading-tight tracking-tight">CyberStudy USP</p>
-            <p className="text-slate-400 text-[11px]">Leitura & Coleta de Dados</p>
+    <aside className="w-68 bg-slate-900 text-white flex flex-col h-full min-h-screen max-h-screen border-r border-slate-800">
+      {/* Brand + Top Logout */}
+      <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sair do painel"
+            aria-label="Sair do painel"
+            className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 border border-slate-700 hover:border-rose-500 flex items-center justify-center text-slate-200 hover:text-white transition-colors shadow-sm flex-shrink-0"
+          >
+            <LogOut size={17} />
+          </button>
+          <div className="min-w-0">
+            <p className="font-semibold text-sm leading-tight tracking-tight truncate">CyberStudy USP</p>
+            <p className="text-slate-400 text-[11px] truncate">Leitura & Coleta de Dados</p>
           </div>
         </div>
         <button
@@ -264,6 +270,16 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                 Backend indisponível
               </span>
             )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sair do painel"
+              aria-label="Sair do painel"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-colors"
+            >
+              <LogOut size={15} />
+              <span className="hidden sm:inline">Sair</span>
+            </button>
           </div>
         </header>
 
