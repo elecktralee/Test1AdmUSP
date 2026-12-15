@@ -115,6 +115,20 @@ const CATEGORICAL_VARS = [
 ];
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
+function useIsCompactMobile() {
+  const [mob, setMob] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const onChange = () => setMob(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return mob;
+}
+
 const withColors = (arr:{name:string;value:number}[]) =>
   arr.map((d,i)=>({...d, fill:PALETTE[i%PALETTE.length]}));
 const objToArr = (obj:Record<string,number>) =>
@@ -194,38 +208,39 @@ function MetricCard({title,value,sub,icon,color,trend}:{
   title:string;value:string|number;sub?:string;icon:React.ReactNode;color:string;trend?:number;
 }){
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm relative overflow-hidden">
+    <div className="bg-white rounded-2xl p-3 sm:p-5 border border-slate-100 shadow-sm relative overflow-hidden">
       <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
         style={{background:"radial-gradient(circle at 80% 20%, #6366f1 0%, transparent 60%)"}} />
-      <div className="flex items-start justify-between mb-4">
-        <span className="w-8 h-8 flex items-center justify-center">{icon}</span>
-        {sub && <span className={`text-xs font-bold px-2 py-1 rounded-full ${color}`}>{sub}</span>}
+      <div className="flex items-center justify-between mb-1.5 sm:mb-4 gap-1">
+        <span className="w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center">{icon}</span>
+        {sub && <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full truncate ${color}`}>{sub}</span>}
       </div>
-      <p className="text-3xl font-black text-slate-800 tracking-tight">{value}</p>
-      <p className="text-sm text-slate-400 mt-1 font-medium">{title}</p>
+      <p className="text-xl sm:text-3xl font-black text-slate-800 tracking-tight leading-tight">{value}</p>
+      <p className="text-xs sm:text-sm text-slate-400 mt-0.5 sm:mt-1 font-medium truncate">{title}</p>
     </div>
   );
 }
 
 /** Donut chart with center count */
 function DonutCard({title,data}:{title:string;data:{name:string;value:number}[]}){
+  const mob = useIsCompactMobile();
   const colored = withColors(data);
   const total = data.reduce((s,d)=>s+d.value,0);
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-      <h3 className="font-bold text-slate-700 text-sm mb-1">{title}</h3>
-      <ResponsiveContainer width="100%" height={190}>
+    <div className="bg-white rounded-2xl p-3 sm:p-5 border border-slate-100 shadow-sm">
+      <h3 className="font-bold text-slate-700 text-xs sm:text-sm mb-1">{title}</h3>
+      <ResponsiveContainer width="100%" height={mob ? 148 : 190}>
         <PieChart>
           <Pie data={colored} dataKey="value" nameKey="name"
-            cx="50%" cy="48%" innerRadius={48} outerRadius={72}
+            cx="50%" cy="46%" innerRadius={mob ? 34 : 48} outerRadius={mob ? 52 : 72}
             paddingAngle={3} isAnimationActive={false}>
             {colored.map((d,i)=><Cell key={i} fill={d.fill} stroke="none"/>)}
             <Label value={total} position="center"
-              style={{fontSize:22,fontWeight:900,fill:"#1e293b"}} />
+              style={{fontSize: mob ? 17 : 22,fontWeight:900,fill:"#1e293b"}} />
           </Pie>
           <Tooltip contentStyle={{borderRadius:10,border:"1px solid #e2e8f0",fontSize:12}} />
-          <Legend iconType="circle" iconSize={8}
-            wrapperStyle={{fontSize:11,paddingTop:8}} />
+          <Legend iconType="circle" iconSize={mob ? 7 : 8}
+            wrapperStyle={{fontSize: mob ? 10 : 11,paddingTop: mob ? 4 : 8}} />
         </PieChart>
       </ResponsiveContainer>
     </div>
@@ -234,20 +249,22 @@ function DonutCard({title,data}:{title:string;data:{name:string;value:number}[]}
 
 /** Radial ring bars (replaces horizontal bar cards) */
 function RadialCard({title,data,icon}:{title:string;data:{name:string;value:number}[];icon?:React.ReactNode}){
+  const mob = useIsCompactMobile();
   const max = Math.max(...data.map(d=>d.value),1);
   const colored = data.map((d,i)=>({
     name: d.name, count: d.value,
     value: Math.max(1, Math.round((d.value/max)*100)),
     fill: PALETTE[i%PALETTE.length],
   }));
+  const size = mob ? 112 : 150;
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-      <h3 className="font-bold text-slate-700 text-sm mb-3 flex items-center gap-1.5">{icon}{title}</h3>
-      <div className="flex items-center gap-4">
+    <div className="bg-white rounded-2xl p-3 sm:p-5 border border-slate-100 shadow-sm">
+      <h3 className="font-bold text-slate-700 text-xs sm:text-sm mb-2 sm:mb-3 flex items-center gap-1.5">{icon}{title}</h3>
+      <div className="flex items-center gap-3 sm:gap-4">
         <div className="flex-shrink-0">
-          <ResponsiveContainer width={150} height={150}>
-            <RadialBarChart innerRadius={18} outerRadius={70} data={colored}
-              startAngle={90} endAngle={-270} barSize={9}>
+          <ResponsiveContainer width={size} height={size}>
+            <RadialBarChart innerRadius={mob ? 14 : 18} outerRadius={mob ? 52 : 70} data={colored}
+              startAngle={90} endAngle={-270} barSize={mob ? 7 : 9}>
               <RadialBar dataKey="value" cornerRadius={5} isAnimationActive={false} />
               <Tooltip
                 content={({active,payload}:any)=>{
@@ -352,6 +369,7 @@ function GradientAreaCard({title,data}:{title:string;data:{date:string;count:num
 
 /** Radar chart — CSS-33 subscale mean profile */
 function CSS33RadarCard({data}:{data:CorrelationPoint[]}){
+  const mob = useIsCompactMobile();
   const fields = [
     {key:"css33_compulsion",  label:"Compulsão"},
     {key:"css33_excess",      label:"Excesso"},
@@ -369,7 +387,7 @@ function CSS33RadarCard({data}:{data:CorrelationPoint[]}){
       <h3 className="font-bold text-slate-700 text-sm mb-1">Perfil Médio CSS-33 — Subescalas</h3>
       <p className="text-xs text-slate-400 mb-3">Média entre participantes</p>
       {hasSub ? (
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={mob ? 165 : 220}>
           <RadarChart data={radarData} margin={{top:10,right:20,bottom:10,left:20}}>
             <PolarGrid stroke="#e2e8f0" />
             <PolarAngleAxis dataKey="subject" tick={{fontSize:11,fill:"#64748b"}}/>
@@ -392,6 +410,7 @@ function CSS33RadarCard({data}:{data:CorrelationPoint[]}){
 
 /** IGT Learning Curve — net score por bloco (curva de aprendizado) */
 function IGTLearningCurve({data}:{data:CorrelationPoint[]}){
+  const mob = useIsCompactMobile();
   const blocks = [
     {key:"igt_net_b1",label:"B1"},
     {key:"igt_net_b2",label:"B2"},
@@ -409,7 +428,7 @@ function IGTLearningCurve({data}:{data:CorrelationPoint[]}){
       <h3 className="font-bold text-slate-700 text-sm mb-1">Curva de Aprendizado IGT</h3>
       <p className="text-xs text-slate-400 mb-3">Net score médio por bloco de 20 tentativas · acima de 0 = vantajoso</p>
       {hasData ? (
-        <ResponsiveContainer width="100%" height={200}>
+        <ResponsiveContainer width="100%" height={mob ? 145 : 200}>
           <AreaChart data={curveData} margin={{top:10,right:12,left:-18,bottom:0}}>
             <defs>
               <linearGradient id="gradIGT" x1="0" y1="0" x2="0" y2="1">
@@ -563,14 +582,14 @@ export default function DashboardPage() {
         </div>
 
         {/* ── Main Tabs ──────────────────────────────────────────────────── */}
-        <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+        <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-full sm:w-fit overflow-x-auto">
           {([
             {id:"dashboard", label:"📊 Visão Geral"},
-            {id:"results",   label:"📝 Resultados & Discussão"},
-            {id:"validation", label:"✅ Validação CSS-33"},
+            {id:"results",   label:"📝 Resultados"},
+            {id:"validation", label:"✅ CSS-33"},
           ] as const).map(t=>(
             <button key={t.id} onClick={()=>setMainTab(t.id)}
-              className={`px-5 py-2 rounded-lg text-sm font-bold transition-all ${
+              className={`px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
                 mainTab===t.id
                   ?"bg-white text-indigo-700 shadow-sm"
                   :"text-slate-400 hover:text-slate-700"
@@ -606,50 +625,50 @@ export default function DashboardPage() {
 
         {/* ── Compartilhamento do Convite (Link × Imagem) ─────────────────── */}
         {metrics.shareStats && (
-          <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-            <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <div className="bg-white rounded-2xl p-3 sm:p-5 border border-slate-100 shadow-sm">
+            <div className="flex items-center justify-between flex-wrap gap-1.5 mb-2 sm:mb-3">
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-sky-100 text-sky-700">
-                  <Share2 className="w-4 h-4"/>
+                <div className="p-1.5 sm:p-2 rounded-xl bg-sky-100 text-sky-700">
+                  <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4"/>
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 text-sm">Saída de Compartilhamento na Conclusão</h3>
-                  <p className="text-xs text-slate-400">Taxa entre participantes concluídos ({metrics.completed}) e média de ações por conclusão</p>
+                  <h3 className="font-bold text-slate-800 text-xs sm:text-sm">Compartilhamento na Conclusão</h3>
+                  <p className="hidden sm:block text-xs text-slate-400">Taxa entre participantes concluídos ({metrics.completed}) e média de ações por conclusão</p>
                 </div>
               </div>
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                Total que compartilhou: {metrics.shareStats.sharedAnyCount} ({metrics.shareStats.pctSharedAnyOverCompleted}%)
+              <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 sm:py-1 rounded-full bg-slate-100 text-slate-600">
+                Total: {metrics.shareStats.sharedAnyCount} ({metrics.shareStats.pctSharedAnyOverCompleted}%)
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div className="rounded-xl bg-sky-50/70 border border-sky-100 p-3.5">
-                <div className="text-xs font-semibold text-sky-700">Saída de Link</div>
-                <div className="text-xl font-black text-slate-800 mt-1">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+              <div className="rounded-xl bg-sky-50/70 border border-sky-100 p-2 sm:p-3.5">
+                <div className="text-[11px] sm:text-xs font-semibold text-sky-700 truncate">Link</div>
+                <div className="text-base sm:text-xl font-black text-slate-800 mt-0.5">
                   {metrics.shareStats.pctLinkOverCompleted}%{" "}
-                  <span className="text-xs font-medium text-slate-500">({metrics.shareStats.sharedLinkCount} part.)</span>
+                  <span className="text-[10px] sm:text-xs font-medium text-slate-500">({metrics.shareStats.sharedLinkCount})</span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Média: {metrics.shareStats.avgLinkPerCompleted} / concluído · {metrics.shareStats.totalLinkClicks} ações
+                <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                  {metrics.shareStats.avgLinkPerCompleted}/concl. · {metrics.shareStats.totalLinkClicks}x
                 </div>
               </div>
-              <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3.5">
-                <div className="text-xs font-semibold text-indigo-700">Saída de Imagem (Card PNG)</div>
-                <div className="text-xl font-black text-slate-800 mt-1">
+              <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2 sm:p-3.5">
+                <div className="text-[11px] sm:text-xs font-semibold text-indigo-700 truncate">Imagem PNG</div>
+                <div className="text-base sm:text-xl font-black text-slate-800 mt-0.5">
                   {metrics.shareStats.pctImageOverCompleted}%{" "}
-                  <span className="text-xs font-medium text-slate-500">({metrics.shareStats.sharedImageCount} part.)</span>
+                  <span className="text-[10px] sm:text-xs font-medium text-slate-500">({metrics.shareStats.sharedImageCount})</span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Média: {metrics.shareStats.avgImagePerCompleted} / concluído · {metrics.shareStats.totalImageClicks} ações
+                <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                  {metrics.shareStats.avgImagePerCompleted}/concl. · {metrics.shareStats.totalImageClicks}x
                 </div>
               </div>
-              <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3.5">
-                <div className="text-xs font-semibold text-emerald-700">Compartilhou Ambos</div>
-                <div className="text-xl font-black text-slate-800 mt-1">
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-2 sm:p-3.5">
+                <div className="text-[11px] sm:text-xs font-semibold text-emerald-700 truncate">Ambos</div>
+                <div className="text-base sm:text-xl font-black text-slate-800 mt-0.5">
                   {metrics.shareStats.sharedBothCount}{" "}
-                  <span className="text-xs font-medium text-slate-500">participante(s)</span>
+                  <span className="text-[10px] sm:text-xs font-medium text-slate-500">part.</span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Usaram imagem e link na tela final
+                <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                  Link + imagem
                 </div>
               </div>
             </div>
@@ -859,8 +878,8 @@ export default function DashboardPage() {
               </div>
 
               {/* Chart + side stats */}
-              <div className="flex flex-col lg:flex-row gap-5">
-                <div className="flex-1 min-w-0">
+              <div className="flex flex-col lg:flex-row gap-3 sm:gap-5">
+                <div className="flex-1 min-w-0 chart-scatter-mobile">
                   <RegressionScatter
                     data={scatterData}
                     xLabel={labelOf(corrX)}
@@ -873,23 +892,23 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Side stats panel */}
-                <div className="lg:w-48 flex-shrink-0 flex flex-col gap-3">
+                <div className="lg:w-48 flex-shrink-0 grid grid-cols-3 lg:flex lg:flex-col gap-2 sm:gap-3">
                   {corrResult?.r != null && (()=>{
                     const i = interpretR(corrResult.r);
                     return (<>
-                      <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 text-center">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Pearson r</p>
-                        <p className="text-3xl font-black text-indigo-600">{corrResult.r.toFixed(3)}</p>
+                      <div className="bg-slate-50 rounded-xl sm:rounded-2xl p-2 sm:p-4 border border-slate-100 text-center">
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5 sm:mb-1">Pearson r</p>
+                        <p className="text-lg sm:text-3xl font-black text-indigo-600">{corrResult.r.toFixed(3)}</p>
                       </div>
-                      <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 text-center">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">R²</p>
-                        <p className="text-3xl font-black text-slate-600">{(corrResult.r**2).toFixed(3)}</p>
+                      <div className="bg-slate-50 rounded-xl sm:rounded-2xl p-2 sm:p-4 border border-slate-100 text-center">
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5 sm:mb-1">R²</p>
+                        <p className="text-lg sm:text-3xl font-black text-slate-600">{(corrResult.r**2).toFixed(3)}</p>
                       </div>
-                      <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 text-center">
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">n</p>
-                        <p className="text-3xl font-black text-slate-600">{corrResult.n}</p>
+                      <div className="bg-slate-50 rounded-xl sm:rounded-2xl p-2 sm:p-4 border border-slate-100 text-center">
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5 sm:mb-1">n</p>
+                        <p className="text-lg sm:text-3xl font-black text-slate-600">{corrResult.n}</p>
                       </div>
-                      <div className={`rounded-2xl p-3 text-center ${i.bg}`}>
+                      <div className={`col-span-3 rounded-xl sm:rounded-2xl p-2 sm:p-3 text-center ${i.bg}`}>
                         <p className={`text-xs font-bold leading-snug ${i.color}`}>{i.label}</p>
                       </div>
                       <div className="bg-indigo-50 rounded-2xl p-3 border border-indigo-100 text-[11px] text-indigo-700 space-y-0.5">
