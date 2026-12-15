@@ -247,7 +247,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
       {/* Cabecalho Superior Desktop (Estilo Fuvest) + Compacto Mobile */}
       <header ref={navRef} className="sticky top-0 z-30 bg-white border-b border-slate-200/90">
         {/* Linha 1: utilidade e status */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-12 lg:h-14 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -415,7 +415,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Conteudo principal */}
-      <main className="flex-1 px-3.5 py-4 sm:p-6 pb-24 lg:pb-8 overflow-auto">
+      <main className="admin-mobile-compact flex-1 px-3 py-3 sm:p-6 pb-20 lg:pb-8 overflow-auto">
         <div className="max-w-7xl mx-auto">{children}</div>
       </main>
 
