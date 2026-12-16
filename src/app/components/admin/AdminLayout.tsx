@@ -21,6 +21,7 @@ import {
   Layers,
   ListChecks,
   Sigma,
+  Flame,
   LogOut,
   Menu,
   X,
@@ -64,6 +65,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/admin/igt-summary", label: "IGT · Blocos", subtitle: "NET1 a NET5 e saldo final por participante", icon: Layers, circleColor: "#7C5CFC", group: "analisar" },
   { path: "/admin/igt-trials", label: "IGT · Tentativas", subtitle: "100 escolhas, TR, hovers e mouse/toque", icon: ListChecks, circleColor: "#00C4A7", group: "analisar" },
   { path: "/admin/igt-dcca", label: "IGT · ρDCCA & DPCCA", subtitle: "Dinâmica intraindividual exploratória", icon: Sigma, circleColor: "#F59E0B", group: "analisar" },
+  { path: "/admin/igt-mapa", label: "IGT · Mapa de calor", subtitle: "Toques e mouse por pessoa, bloco ou conjunto", icon: Flame, circleColor: "#3B5EEB", group: "analisar" },
 ];
 
 export const GROUP_META: Record<AdminGroupKey, { short: string; label: string; defaultPath: string; icon: React.ComponentType<{ className?: string; size?: number }> }> = {

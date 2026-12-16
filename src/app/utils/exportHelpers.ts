@@ -406,7 +406,9 @@ export function buildTrialsExport(
     "response_time_ms",
     "advantageous",
     "hover_switches",
-    "selection_switches",
+    "n_toques_tela",
+    "n_toques_fora",
+    "n_pontos_mouse",
     "input_type",
   ];
 
@@ -427,7 +429,9 @@ export function buildTrialsExport(
       t.response_time_ms,
       t.advantageous ? 1 : 0,
       t.hover_switches ?? 0,
-      t.selection_switches ?? 0,
+      Array.isArray(t.screen_taps) ? t.screen_taps.length : "",
+      Array.isArray(t.screen_taps) ? t.screen_taps.filter((p: any) => p?.alvo === "fora").length : "",
+      Array.isArray(t.mouse_trail) ? t.mouse_trail.length : "",
       t.input_type || "unknown",
     ];
   });
@@ -453,7 +457,9 @@ export function buildIncompleteTrialsExport(allTrials: any[]) {
     "response_time_ms",
     "advantageous",
     "hover_switches",
-    "selection_switches",
+    "n_toques_tela",
+    "n_toques_fora",
+    "n_pontos_mouse",
     "input_type",
   ];
   const filtered = (allTrials || [])
@@ -480,7 +486,9 @@ export function buildIncompleteTrialsExport(allTrials: any[]) {
       t.response_time_ms,
       t.advantageous ? 1 : 0,
       t.hover_switches ?? 0,
-      t.selection_switches ?? 0,
+      Array.isArray(t.screen_taps) ? t.screen_taps.length : "",
+      Array.isArray(t.screen_taps) ? t.screen_taps.filter((p: any) => p?.alvo === "fora").length : "",
+      Array.isArray(t.mouse_trail) ? t.mouse_trail.length : "",
       t.input_type || "unknown",
     ];
   });

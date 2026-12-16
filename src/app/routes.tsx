@@ -5,6 +5,7 @@ import DashboardPage from "./pages/admin/DashboardPage";
 import TableViewPage from "./pages/admin/TableViewPage";
 import IGTAdminPage from "./pages/admin/IGTAdminPage";
 import IGTDCCAPage from "./pages/admin/IGTDCCAPage";
+import IGTHeatmapPage from "./pages/admin/IGTHeatmapPage";
 import ContactsAdminPage from "./pages/admin/ContactsAdminPage";
 import StudyGuidePage from "./pages/admin/StudyGuidePage";
 import ScaleManualsPage from "./pages/admin/ScaleManualsPage";
@@ -53,6 +54,7 @@ export const router = createBrowserRouter([
   { path: "/admin/igt-trials", Component: IGTTrialsPage },
   { path: "/admin/igt", Component: IGTAdminPage },
   { path: "/admin/igt-dcca", Component: IGTDCCAPage },
+  { path: "/admin/igt-mapa", Component: IGTHeatmapPage },
 
   // Qualquer outro caminho volta ao login do painel
   { path: "*", Component: () => <Navigate to="/admin" replace /> },
