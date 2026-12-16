@@ -9,8 +9,43 @@ import { Download, Flame, RefreshCw, Search } from "lucide-react";
 
 type Fonte = "toques" | "mouse";
 type Modo = "onde" | "tempo";
+type Aparelho = "todos" | "celular" | "computador" | "tablet";
+type InfoPessoa = {
+  chave: "celular" | "computador" | "tablet" | "outro";
+  deviceLabel: string;
+  deviceType: string | null;
+  os: string | null;
+  browser: string | null;
+  status: string | null;
+  lastStage: string | null;
+};
 // dt: ms desde o evento anterior da mesma jogada (toques) ou duração da parada do mouse naquele ponto
 type Ponto = { bx: number; by: number; dt: number };
+
+const rotuloAparelho = (deviceType?: string | null, inputType?: string | null) => {
+  const d = String(deviceType || "").toLowerCase();
+  if (d === "mobile") return "Celular";
+  if (d === "tablet") return "Tablet";
+  if (d === "desktop") return "Computador";
+  if (inputType === "touch") return "Celular";
+  if (inputType === "mouse" || inputType === "keyboard") return "Computador";
+  return "Aparelho ?";
+};
+
+const chaveAparelho = (deviceType?: string | null, inputType?: string | null): InfoPessoa["chave"] => {
+  const label = rotuloAparelho(deviceType, inputType);
+  if (label === "Celular") return "celular";
+  if (label === "Tablet") return "tablet";
+  if (label === "Computador") return "computador";
+  return "outro";
+};
+
+const ROTULO_CHAVE: Record<string, string> = {
+  celular: "celular",
+  computador: "computador",
+  tablet: "tablet",
+  outro: "aparelho não identificado",
+};
 
 // Faixas de tempo do modo "tempo" (toques: intervalo desde o toque anterior; mouse: quanto tempo ficou parado ali)
 const FAIXAS = [
@@ -37,9 +72,11 @@ function blocoDe(trial: any) {
 
 export default function IGTHeatmapPage() {
   const [trials, setTrials] = useState<any[]>([]);
+  const [participantes, setParticipantes] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
   const [pessoa, setPessoa] = useState("todas");
+  const [aparelho, setAparelho] = useState<Aparelho>("todos");
   const [bloco, setBloco] = useState(0);
   const [fonte, setFonte] = useState<Fonte>("toques");
   const [soEscolha, setSoEscolha] = useState(false);
@@ -55,19 +92,66 @@ export default function IGTHeatmapPage() {
       .then((r) => setBusca({ matches: r.matches || [] }))
       .catch((e) => setBusca({ erro: e instanceof Error ? e.message : "Erro na busca." }));
   };
-  const [gerado, setGerado] = useState<{ pontos: Ponto[]; jogadas: number; fora: number; total: number; semPosicao: number } | null>(null);
+  const [gerado, setGerado] = useState<{
+    pontos: Ponto[];
+    jogadas: number;
+    fora: number;
+    total: number;
+    semPosicao: number;
+    pessoas: number;
+    aparelhos: Record<string, number>;
+  } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const load = () => {
     setLoading(true);
     setErro("");
-    adminApi
-      .igtTrials()
-      .then((rows) => setTrials(Array.isArray(rows) ? rows : []))
+    Promise.all([adminApi.igtTrials(), adminApi.participants().catch(() => [])])
+      .then(([rows, parts]) => {
+        setTrials(Array.isArray(rows) ? rows : []);
+        setParticipantes(Array.isArray(parts) ? parts : []);
+      })
       .catch(() => setErro("Não foi possível carregar as jogadas."))
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+
+  const infoPorId = useMemo(() => {
+    const map: Record<string, InfoPessoa> = {};
+    const inputPorId: Record<string, string> = {};
+    trials.forEach((t) => {
+      if (t.input_type && !inputPorId[t.participant_id]) inputPorId[t.participant_id] = t.input_type;
+    });
+    participantes.forEach((p) => {
+      const id = p.participant_id;
+      const deviceType = p.device_type || null;
+      const chave = chaveAparelho(deviceType, inputPorId[id]);
+      map[id] = {
+        chave,
+        deviceLabel: rotuloAparelho(deviceType, inputPorId[id]),
+        deviceType,
+        os: p.os || null,
+        browser: p.browser || null,
+        status: p.status || null,
+        lastStage: p.last_stage || null,
+      };
+    });
+    trials.forEach((t) => {
+      const id = t.participant_id;
+      if (!id || map[id]) return;
+      const chave = chaveAparelho(null, inputPorId[id]);
+      map[id] = {
+        chave,
+        deviceLabel: rotuloAparelho(null, inputPorId[id]),
+        deviceType: null,
+        os: null,
+        browser: null,
+        status: null,
+        lastStage: null,
+      };
+    });
+    return map;
+  }, [trials, participantes]);
 
   const pessoas = useMemo(() => {
     const ids = new Set<string>();
@@ -75,19 +159,51 @@ export default function IGTHeatmapPage() {
       if ((t.screen_taps?.length || 0) + (t.mouse_trail?.length || 0) > 0) ids.add(t.participant_id);
     });
     if (pessoa !== "todas") ids.add(pessoa);
-    return [...ids].sort();
-  }, [trials, pessoa]);
+    const ordem: Record<string, number> = { celular: 0, computador: 1, tablet: 2, outro: 3 };
+    return [...ids]
+      .filter((id) => aparelho === "todos" || infoPorId[id]?.chave === aparelho)
+      .sort((a, b) => {
+        const oa = ordem[infoPorId[a]?.chave || "outro"] ?? 3;
+        const ob = ordem[infoPorId[b]?.chave || "outro"] ?? 3;
+        return oa !== ob ? oa - ob : a.localeCompare(b);
+      });
+  }, [trials, pessoa, aparelho, infoPorId]);
+
+  const pessoasPorAparelho = useMemo(() => {
+    const grupos: Record<string, string[]> = { celular: [], computador: [], tablet: [], outro: [] };
+    pessoas.forEach((id) => {
+      const chave = infoPorId[id]?.chave || "outro";
+      grupos[chave].push(id);
+    });
+    return grupos;
+  }, [pessoas, infoPorId]);
+
+  const aplicarPessoa = (id: string) => {
+    setPessoa(id);
+    if (id !== "todas" && infoPorId[id]?.chave === "celular" && fonte === "mouse") setFonte("toques");
+  };
+
+  const aplicarAparelho = (v: Aparelho) => {
+    setAparelho(v);
+    if (v !== "todos" && pessoa !== "todas" && infoPorId[pessoa]?.chave !== v) setPessoa("todas");
+    if ((v === "celular" || v === "tablet") && fonte === "mouse") setFonte("toques");
+  };
 
   const gerar = () => {
     const sel = trials.filter(
-      (t) => (pessoa === "todas" || t.participant_id === pessoa) && (bloco === 0 || blocoDe(t) === bloco)
+      (t) =>
+        (pessoa === "todas" || t.participant_id === pessoa) &&
+        (aparelho === "todos" || infoPorId[t.participant_id]?.chave === aparelho) &&
+        (bloco === 0 || blocoDe(t) === bloco)
     );
     const pontos: Ponto[] = [];
     let fora = 0;
     let total = 0;
     let semPosicao = 0;
+    const idsSel = new Set<string>();
     sel.forEach((t) => {
       const lista: any[] = fonte === "toques" ? t.screen_taps || [] : t.mouse_trail || [];
+      if (lista.length > 0 && t.participant_id) idsSel.add(t.participant_id);
       lista.forEach((p, i) => {
         if (fonte === "toques" && soEscolha && p.fase !== "escolha") return;
         total += 1;
@@ -105,7 +221,12 @@ export default function IGTHeatmapPage() {
         else semPosicao += 1;
       });
     });
-    setGerado({ pontos, jogadas: sel.length, fora, total, semPosicao });
+    const aparelhos: Record<string, number> = {};
+    idsSel.forEach((id) => {
+      const chave = infoPorId[id]?.chave || "outro";
+      aparelhos[chave] = (aparelhos[chave] || 0) + 1;
+    });
+    setGerado({ pontos, jogadas: sel.length, fora, total, semPosicao, pessoas: idsSel.size, aparelhos });
   };
 
   useEffect(() => {
@@ -254,7 +375,10 @@ export default function IGTHeatmapPage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setPessoa(m.participant_id)}
+                  onClick={() => {
+                    setAparelho("todos");
+                    aplicarPessoa(m.participant_id);
+                  }}
                   className="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold"
                 >
                   Ver mapa
@@ -273,16 +397,48 @@ export default function IGTHeatmapPage() {
 
         <div className="bg-white border border-slate-200 rounded-2xl p-4 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-semibold text-slate-600 flex flex-col gap-1">
-            Pessoa
-            <select className={sel} value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
-              <option value="todas">Conjunto ({pessoas.length} pessoas)</option>
-              {pessoas.map((id) => (
-                <option key={id} value={id}>
-                  ID {id.slice(0, 8)}
-                </option>
-              ))}
+            Aparelho
+            <select className={sel} value={aparelho} onChange={(e) => aplicarAparelho(e.target.value as Aparelho)}>
+              <option value="todos">Todos os aparelhos</option>
+              <option value="celular">Celular (toque)</option>
+              <option value="computador">Computador (mouse/teclado)</option>
+              <option value="tablet">Tablet</option>
             </select>
           </label>
+          <label className="text-xs font-semibold text-slate-600 flex flex-col gap-1">
+            Pessoa
+            <select className={sel} value={pessoa} onChange={(e) => aplicarPessoa(e.target.value)}>
+              <option value="todas">Conjunto ({pessoas.length} pessoas)</option>
+              {(["celular", "computador", "tablet", "outro"] as const).map((chave) =>
+                pessoasPorAparelho[chave]?.length ? (
+                  <optgroup
+                    key={chave}
+                    label={`${chave === "outro" ? "Aparelho não identificado" : rotuloAparelho(
+                      chave === "celular" ? "mobile" : chave === "computador" ? "desktop" : "tablet"
+                    )} (${pessoasPorAparelho[chave].length})`}
+                  >
+                    {pessoasPorAparelho[chave].map((id) => (
+                      <option key={id} value={id}>
+                        ID {id.slice(0, 8)}
+                        {infoPorId[id]?.os ? ` · ${infoPorId[id].os}` : ""}
+                        {infoPorId[id]?.browser ? ` · ${infoPorId[id].browser}` : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null
+              )}
+            </select>
+          </label>
+          {pessoa !== "todas" && infoPorId[pessoa] && (
+            <div className="sm:col-span-2 text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2">
+              <strong className="text-slate-800">{infoPorId[pessoa].deviceLabel}</strong>
+              {infoPorId[pessoa].os ? ` · ${infoPorId[pessoa].os}` : ""}
+              {infoPorId[pessoa].browser ? ` · ${infoPorId[pessoa].browser}` : ""} · ID completo{" "}
+              <span className="font-mono">{pessoa}</span>
+              {infoPorId[pessoa].status ? ` · status ${infoPorId[pessoa].status}` : ""}
+              {infoPorId[pessoa].lastStage ? ` · etapa ${infoPorId[pessoa].lastStage}` : ""}
+            </div>
+          )}
           <label className="text-xs font-semibold text-slate-600 flex flex-col gap-1">
             Bloco
             <select className={sel} value={bloco} onChange={(e) => setBloco(Number(e.target.value))}>
@@ -298,7 +454,9 @@ export default function IGTHeatmapPage() {
             O que mostrar
             <select className={sel} value={fonte} onChange={(e) => setFonte(e.target.value as Fonte)}>
               <option value="toques">Toques na tela (celular e cliques no PC)</option>
-              <option value="mouse">Trilha do mouse antes da escolha (PC)</option>
+              <option value="mouse" disabled={aparelho === "celular" || aparelho === "tablet"}>
+                Trilha do mouse antes da escolha (PC)
+              </option>
             </select>
           </label>
           <label className="text-xs font-semibold text-slate-600 flex flex-col gap-1">
@@ -339,42 +497,91 @@ export default function IGTHeatmapPage() {
         </div>
 
         {gerado && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row gap-4">
-            <canvas ref={canvasRef} width={W} height={H} className="rounded-xl border border-slate-100 max-w-full" />
-            <div className="text-sm text-slate-700 space-y-1.5">
-              <p>
-                <strong>{gerado.jogadas}</strong> jogadas selecionadas
-              </p>
-              <p>
-                <strong>{gerado.total}</strong> {fonte === "toques" ? "toques" : "pontos de mouse"}
-                {gerado.total > 0 && (
-                  <>
-                    , <strong>{gerado.fora}</strong> fora de baralho ou botão ({Math.round((gerado.fora / gerado.total) * 100)}%)
-                  </>
-                )}
-              </p>
-              {gerado.semPosicao > 0 && (
-                <p className="text-xs text-slate-500">{gerado.semPosicao} sem posição na tela (teclas do PC ou jogadas da versão antiga), fora do mapa.</p>
-              )}
-              {gerado.total === 0 && (
-                <p className="text-xs text-slate-500">
-                  Nenhum ponto para essa seleção. Jogadas feitas antes de a plataforma gravar toques e mouse não entram.
+          <div className="bg-white border border-slate-200 rounded-2xl p-4">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <canvas ref={canvasRef} width={W} height={H} className="rounded-xl border border-slate-100 max-w-full" />
+              <div className="text-sm text-slate-700 space-y-1.5">
+                <p>
+                  <strong>{gerado.jogadas}</strong> jogadas selecionadas
                 </p>
-              )}
-              {modo === "tempo" && (
-                <div className="text-xs text-slate-600 pt-1 space-y-0.5">
-                  <p className="font-semibold">{fonte === "toques" ? "Tempo desde o toque anterior" : "Tempo parado (pontos acima de 0,3 s)"}</p>
-                  {FAIXAS.map((f) => (
-                    <p key={f.rotulo} className="flex items-center gap-1.5">
-                      <span style={{ background: f.cor }} className="inline-block w-3 h-3 rounded-full" />
-                      {f.rotulo}
+                <p>
+                  <strong>{gerado.pessoas}</strong> pessoa{gerado.pessoas === 1 ? "" : "s"}
+                  {gerado.pessoas > 0 && (
+                    <>
+                      {" "}
+                      ({Object.entries(gerado.aparelhos)
+                        .map(([k, v]) => `${v} ${ROTULO_CHAVE[k] || k}`)
+                        .join(", ")})
+                    </>
+                  )}
+                </p>
+                <p>
+                  <strong>{gerado.total}</strong> {fonte === "toques" ? "toques" : "pontos de mouse"}
+                  {gerado.total > 0 && (
+                    <>
+                      , <strong>{gerado.fora}</strong> fora de baralho ou botão ({Math.round((gerado.fora / gerado.total) * 100)}%)
+                    </>
+                  )}
+                </p>
+                {gerado.semPosicao > 0 && (
+                  <p className="text-xs text-slate-500">{gerado.semPosicao} sem posição na tela (teclas do PC ou jogadas da versão antiga), fora do mapa.</p>
+                )}
+                {gerado.total === 0 && (
+                  <p className="text-xs text-slate-500">
+                    Nenhum ponto para essa seleção. Jogadas feitas antes de a plataforma gravar toques e mouse não entram.
+                  </p>
+                )}
+                <p className="text-xs text-slate-500 pt-2">
+                  Cada mapa é normalizado ao seu próprio máximo, então compare padrões, não intensidades entre mapas.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-600 space-y-2">
+              <p className="font-bold text-slate-700">Legenda</p>
+              {modo === "onde" ? (
+                <>
+                  <p className="flex items-center gap-2">
+                    <span
+                      className="inline-block w-3 h-3 rounded-full shrink-0"
+                      style={{ background: `rgb(${COR[fonte].join(",")})` }}
+                    />
+                    {fonte === "toques"
+                      ? "Azul: pontos onde o dedo tocou (celular) ou o clique (PC). Mais escuro = mais toques no mesmo lugar."
+                      : "Laranja: por onde o mouse passou antes da escolha. Mais escuro = mais passagens no mesmo lugar."}
+                  </p>
+                  <p className="text-slate-500">
+                    Para ver rapidez do toque ou tempo parado do mouse, mude "Pintar por" para{" "}
+                    {fonte === "toques" ? "Rapidez entre toques" : "Paradas do mouse"}.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="grid gap-1 sm:grid-cols-2">
+                    {FAIXAS.filter((f) => !(fonte === "mouse" && f.ate <= 300)).map((f) => (
+                      <p key={f.rotulo} className="flex items-center gap-1.5">
+                        <span style={{ background: f.cor }} className="inline-block w-3 h-3 rounded-full shrink-0" />
+                        {f.rotulo}
+                      </p>
+                    ))}
+                  </div>
+                  {fonte === "toques" ? (
+                    <p>
+                      <strong>Leitura:</strong> o tempo é o intervalo desde o toque anterior no mesmo momento da jogada.{" "}
+                      <strong style={{ color: "#dc2626" }}>Vermelho (menos de 0,3 s)</strong> = toque muito rápido, sem tempo de
+                      olhar o resultado (padrão de resposta "no tapa", muitas vezes com dois dedos alternando);{" "}
+                      <strong style={{ color: "#f59e0b" }}>laranja (0,3 a 1 s)</strong> = rápido;{" "}
+                      <strong style={{ color: "#16a34a" }}>verde (1 a 3 s)</strong> = leitura curta;{" "}
+                      <strong style={{ color: "#2563eb" }}>azul (mais de 3 s)</strong> = resposta mais calma/demorada.
                     </p>
-                  ))}
-                </div>
+                  ) : (
+                    <p>
+                      <strong>Leitura:</strong> mostra só paradas do mouse acima de 0,3 s. A cor indica quanto tempo o mouse ficou
+                      parado no ponto e o tamanho do ponto cresce com a duração. Laranja = 0,3 a 1 s; verde = 1 a 3 s; azul = mais de
+                      3 s (hesitação mais longa sobre o baralho).
+                    </p>
+                  )}
+                </>
               )}
-              <p className="text-xs text-slate-500 pt-2">
-                Mais escuro = mais pontos naquele lugar. Cada mapa é normalizado ao seu próprio máximo, então compare padrões, não intensidades entre mapas.
-              </p>
             </div>
           </div>
         )}
