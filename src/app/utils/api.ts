@@ -53,6 +53,12 @@ export const adminApi = {
   igtSummary: () =>
     request<any[]>("/admin/igt-summary"),
 
+  findCode: (code: string) =>
+    request<{ success: boolean; matches: any[] }>("/admin/find-code", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+
   igtTrials: (participantId?: string) =>
     request<any[]>(`/admin/igt-trials${participantId ? `?participant=${participantId}` : ""}`),
 
