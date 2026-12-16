@@ -376,6 +376,18 @@ export function buildItemsExport(rows: ParticipantQualityRow[]) {
   return { headers, rows: csvRows };
 }
 
+// Pausas por jogada (vazio em jogadas gravadas antes de o app registrar isso)
+function colunasPausa(t: any) {
+  const n = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) ? "" : Number(v));
+  return [
+    n(t.oculto_ms),
+    n(t.oculto_resultado_ms),
+    t.retomada == null ? "" : t.retomada ? 1 : 0,
+    n(t.retomada_apos_ms),
+    t.ts_escolha ? new Date(Number(t.ts_escolha)).toISOString() : "",
+  ];
+}
+
 export function buildTrialsExport(
   rows: ParticipantQualityRow[],
   allTrials: any[]
@@ -410,6 +422,11 @@ export function buildTrialsExport(
     "n_toques_fora",
     "n_pontos_mouse",
     "input_type",
+    "oculto_ms",
+    "oculto_resultado_ms",
+    "retomada",
+    "retomada_apos_ms",
+    "horario_escolha",
   ];
 
   const csvRows = filtered.map((t: any) => {
@@ -433,6 +450,7 @@ export function buildTrialsExport(
       Array.isArray(t.screen_taps) ? t.screen_taps.filter((p: any) => p?.alvo === "fora").length : "",
       Array.isArray(t.mouse_trail) ? t.mouse_trail.length : "",
       t.input_type || "unknown",
+      ...colunasPausa(t),
     ];
   });
 
@@ -461,6 +479,11 @@ export function buildIncompleteTrialsExport(allTrials: any[]) {
     "n_toques_fora",
     "n_pontos_mouse",
     "input_type",
+    "oculto_ms",
+    "oculto_resultado_ms",
+    "retomada",
+    "retomada_apos_ms",
+    "horario_escolha",
   ];
   const filtered = (allTrials || [])
     .filter((t: any) => t.session_status === "partial")
@@ -490,6 +513,7 @@ export function buildIncompleteTrialsExport(allTrials: any[]) {
       Array.isArray(t.screen_taps) ? t.screen_taps.filter((p: any) => p?.alvo === "fora").length : "",
       Array.isArray(t.mouse_trail) ? t.mouse_trail.length : "",
       t.input_type || "unknown",
+      ...colunasPausa(t),
     ];
   });
   return { headers, rows: csvRows };
