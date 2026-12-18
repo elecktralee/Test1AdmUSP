@@ -10,7 +10,7 @@ import {
   buildTrialsExport,
   buildIncompleteTrialsExport,
   buildContactsExport,
-  buildCondicoesSaudeExport,
+  buildRespostasLivresExport,
   buildDCCAResultsExport,
   buildCodebookCSVText,
   buildCodebookMarkdownText,
@@ -287,19 +287,19 @@ export default function ExportCenterPage() {
     }
   };
 
-  const handleSingleCondicoes = async () => {
+  const handleSingleRespostasLivres = async () => {
     const dateStr = new Date().toISOString().slice(0, 10);
-    setBusyKey("single_condicoes");
+    setBusyKey("single_respostas_livres");
     try {
-      const rows = await adminApi.condicoesSaude();
-      const data = buildCondicoesSaudeExport(rows);
+      const rows = await adminApi.respostasLivres();
+      const data = buildRespostasLivresExport(rows);
       triggerTextDownload(
-        `condicoes_saude_${dateStr}.csv`,
+        `respostas_livres_${dateStr}.csv`,
         formatDelimitedString(data.headers, data.rows, customFormat)
       );
       markExportNow();
     } catch (e: any) {
-      alert("Erro ao exportar condições de saúde: " + (e?.message || "desconhecido"));
+      alert("Erro ao exportar respostas livres: " + (e?.message || "desconhecido"));
     } finally {
       setBusyKey(null);
     }
@@ -681,10 +681,10 @@ export default function ExportCenterPage() {
             </div>
             <div>
               <h3 className="font-bold text-slate-800 text-sm">
-                Condições de saúde em texto livre (tabela separada condicoes_saude)
+                Respostas em texto livre (tabela separada respostas_livres)
               </h3>
               <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                Texto digitado pelo participante, opcional. Fica fora dos pacotes estatísticos e do bundle OSF/Zenodo. Padronize em planilha à parte e una pelo participant_id só se precisar.
+                Condição de saúde e ocupação, digitadas pelo participante (campo "campo"), opcionais. Fica fora dos pacotes estatísticos e do bundle OSF/Zenodo. Padronize em planilha à parte e una pelo participant_id só se precisar.
               </p>
             </div>
           </div>
@@ -692,11 +692,11 @@ export default function ExportCenterPage() {
           <button
             type="button"
             disabled={Boolean(busyKey)}
-            onClick={handleSingleCondicoes}
+            onClick={handleSingleRespostasLivres}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-bold whitespace-nowrap transition-colors"
           >
             <Mail className="w-4 h-4" />
-            {busyKey === "single_condicoes" ? "Exportando..." : "Baixar condicoes_saude.csv"}
+            {busyKey === "single_respostas_livres" ? "Exportando..." : "Baixar respostas_livres.csv"}
           </button>
         </section>
 

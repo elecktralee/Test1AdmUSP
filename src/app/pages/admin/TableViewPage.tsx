@@ -100,7 +100,6 @@ const CONFIGS: Record<Dataset, {
       { key: "race_color", label: "Cor/Raça" },
       { key: "religion", label: "Religião" },
       { key: "education", label: "Escolaridade" },
-      { key: "occupation", label: "Ocupação" },
       { key: "marital_status", label: "Estado Civil" },
       { key: "monthly_income", label: "Renda" },
       { key: "internet_hours", label: "Horas/dia Internet" },

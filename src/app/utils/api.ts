@@ -34,8 +34,8 @@ export const adminApi = {
 
   contacts: () =>
     request<any[]>("/admin/contacts"),
-  condicoesSaude: () =>
-    request<any[]>("/admin/condicoes-saude"),
+  respostasLivres: () =>
+    request<any[]>("/admin/respostas-livres"),
 
   participants: () =>
     request<any[]>("/admin/participants"),

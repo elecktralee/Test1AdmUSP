@@ -219,7 +219,6 @@ export function buildWideExport(rows: ParticipantQualityRow[], excludeTechnical:
     "race_color",
     "religion",
     "education",
-    "occupation",
     "marital_status",
     "monthly_income",
     "internet_hours",
@@ -299,7 +298,6 @@ export function buildWideExport(rows: ParticipantQualityRow[], excludeTechnical:
       r.socio?.race_color,
       r.socio?.religion,
       r.socio?.education,
-      r.socio?.occupation,
       r.socio?.marital_status,
       r.socio?.monthly_income,
       r.socio?.internet_hours,
@@ -535,9 +533,9 @@ export function buildContactsExport(contacts: any[]) {
   return { headers, rows: csvRows };
 }
 
-export function buildCondicoesSaudeExport(rows: any[]) {
-  const headers = ["participant_id", "condicao_texto", "updated_at"];
-  const csvRows = (rows || []).map((r: any) => [r.participant_id, r.condicao_texto, r.updated_at]);
+export function buildRespostasLivresExport(rows: any[]) {
+  const headers = ["participant_id", "campo", "texto", "updated_at"];
+  const csvRows = (rows || []).map((r: any) => [r.participant_id, r.campo, r.texto, r.updated_at]);
   return { headers, rows: csvRows };
 }
 
