@@ -108,6 +108,7 @@ const CONFIGS: Record<Dataset, {
       { key: "psychiatric_diagnosis", label: "Diagnóstico Ansiedade" },
       { key: "medications", label: "Medicação" },
       { key: "health_search_frequency", label: "Freq. Busca Saúde" },
+      { key: "health_sources", label: "Onde busca saúde" },
       { key: "healthcare_access", label: "Acesso à Saúde" },
       { key: "state_uf", label: "UF (declarada)" },
       { key: "fora_faixa_alvo", label: "Fora da faixa-alvo (26+)", tooltip: "Marca não destrutiva para separar 26+ da amostra primária 18-25 anos", render: (v) => v === undefined || v === null ? <span className="text-slate-400 text-xs">—</span> : v ? <span className="text-amber-600 text-xs font-medium">Sim</span> : <span className="text-slate-400 text-xs">Não</span> },

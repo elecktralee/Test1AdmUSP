@@ -116,7 +116,9 @@ export function formatDelimitedString(
       if (booleanFormat === "numeric01") return val ? "1" : "0";
       return val ? "TRUE" : "FALSE";
     }
-    const str = typeof val === "object" ? JSON.stringify(val) : String(val);
+    let str = typeof val === "object" ? JSON.stringify(val) : String(val);
+    // Texto começando com = + - @ vira fórmula no Excel; o apóstrofo neutraliza. Números não mudam.
+    if (typeof val === "string" && /^[=+\-@\t\r]/.test(str) && !Number.isFinite(Number(str.replace(",", ".")))) str = "'" + str;
     const needsQuote = str.includes(delimiter) || str.includes('"') || str.includes("\n") || str.includes("\r");
     return needsQuote ? `"${str.replace(/"/g, '""')}"` : str;
   };
@@ -225,6 +227,7 @@ export function buildWideExport(rows: ParticipantQualityRow[], excludeTechnical:
     "psychiatric_diagnosis",
     "medications",
     "health_search_frequency",
+    "health_sources",
     "healthcare_access",
     "state_uf",
     "css33_total",
@@ -304,6 +307,7 @@ export function buildWideExport(rows: ParticipantQualityRow[], excludeTechnical:
       r.socio?.psychiatric_diagnosis,
       r.socio?.medications,
       r.socio?.health_search_frequency,
+      r.socio?.health_sources,
       r.socio?.healthcare_access,
       r.socio?.state_uf,
       r.css33?.total_score,
@@ -528,6 +532,12 @@ export function buildContactsExport(contacts: any[]) {
     c.summary_optin,
     c.future_optin,
   ]);
+  return { headers, rows: csvRows };
+}
+
+export function buildCondicoesSaudeExport(rows: any[]) {
+  const headers = ["participant_id", "condicao_texto", "updated_at"];
+  const csvRows = (rows || []).map((r: any) => [r.participant_id, r.condicao_texto, r.updated_at]);
   return { headers, rows: csvRows };
 }
 

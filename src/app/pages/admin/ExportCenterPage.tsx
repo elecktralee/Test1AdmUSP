@@ -10,6 +10,7 @@ import {
   buildTrialsExport,
   buildIncompleteTrialsExport,
   buildContactsExport,
+  buildCondicoesSaudeExport,
   buildDCCAResultsExport,
   buildCodebookCSVText,
   buildCodebookMarkdownText,
@@ -281,6 +282,24 @@ export default function ExportCenterPage() {
       markExportNow();
     } catch (e: any) {
       alert("Erro ao exportar contatos: " + (e?.message || "desconhecido"));
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleSingleCondicoes = async () => {
+    const dateStr = new Date().toISOString().slice(0, 10);
+    setBusyKey("single_condicoes");
+    try {
+      const rows = await adminApi.condicoesSaude();
+      const data = buildCondicoesSaudeExport(rows);
+      triggerTextDownload(
+        `condicoes_saude_${dateStr}.csv`,
+        formatDelimitedString(data.headers, data.rows, customFormat)
+      );
+      markExportNow();
+    } catch (e: any) {
+      alert("Erro ao exportar condições de saúde: " + (e?.message || "desconhecido"));
     } finally {
       setBusyKey(null);
     }
@@ -652,6 +671,32 @@ export default function ExportCenterPage() {
           >
             <Mail className="w-4 h-4" />
             {busyKey === "single_contacts" ? "Exportando..." : "Baixar contatos_optin.csv"}
+          </button>
+        </section>
+
+        <section className="bg-amber-50/70 rounded-2xl border border-amber-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-amber-100 text-amber-800 shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-800 text-sm">
+                Condições de saúde em texto livre (tabela separada condicoes_saude)
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                Texto digitado pelo participante, opcional. Fica fora dos pacotes estatísticos e do bundle OSF/Zenodo. Padronize em planilha à parte e una pelo participant_id só se precisar.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={Boolean(busyKey)}
+            onClick={handleSingleCondicoes}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-bold whitespace-nowrap transition-colors"
+          >
+            <Mail className="w-4 h-4" />
+            {busyKey === "single_condicoes" ? "Exportando..." : "Baixar condicoes_saude.csv"}
           </button>
         </section>
 
